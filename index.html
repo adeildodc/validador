@@ -1,1663 +1,940 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Validador Pro - Hotmart, Greenn & TMB</title>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <!-- SheetJS (XLSX) CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gerenciador Banco Imobiliário Júnior</title>
+  <style>
+    :root {
+      --primary: #d32f2f;
+      --primary-dark: #9a0007;
+      --bg: #f4f6f9;
+      --card-bg: #ffffff;
+      --text: #212121;
+    }
 
-    <style>
-        body {
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            background-color: #0b0f19;
-            background-attachment: fixed;
-            transition: background-image 0.5s ease-in-out;
-        }
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; }
+    body { background-color: var(--bg); color: var(--text); padding: 15px; }
 
-        body.theme-hotmart {
-            background-image: 
-                radial-gradient(at 0% 0%, rgba(249, 115, 22, 0.20) 0px, transparent 50%),
-                radial-gradient(at 100% 0%, rgba(217, 119, 6, 0.15) 0px, transparent 50%),
-                radial-gradient(at 50% 100%, rgba(234, 88, 12, 0.12) 0px, transparent 50%);
-        }
+    .container { max-width: 900px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 20px; padding: 10px; background: var(--primary); color: white; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+    header h1 { font-size: 1.6rem; }
+    
+    .card { background: var(--card-bg); border-radius: 8px; padding: 15px; margin-bottom: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+    h2 { font-size: 1.2rem; margin-bottom: 12px; color: var(--primary-dark); border-bottom: 2px solid #eee; padding-bottom: 5px; }
 
-        body.theme-greenn {
-            background-image: 
-                radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.20) 0px, transparent 50%),
-                radial-gradient(at 100% 0%, rgba(20, 184, 166, 0.15) 0px, transparent 50%),
-                radial-gradient(at 50% 100%, rgba(5, 150, 105, 0.12) 0px, transparent 50%);
-        }
+    .form-group { margin-bottom: 10px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    input[type="text"] { flex: 1; padding: 8px 12px; border: 1px solid #ccc; border-radius: 4px; min-width: 150px; }
+    select, input[type="color"] { padding: 6px; border: 1px solid #ccc; border-radius: 4px; }
+    .btn { background: var(--primary); color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; font-weight: bold; transition: 0.2s; }
+    .btn:hover { background: var(--primary-dark); }
+    .btn:disabled { background: #ccc; cursor: not-allowed; }
+    .btn-secondary { background: #607d8b; }
+    .btn-secondary:hover { background: #455a64; }
+    .btn-danger { background: #c62828; }
+    .btn-success { background: #2e7d32; }
+    .btn-accent { background: #ff9800; color: #fff; }
+    .btn-accent:hover { background: #e65100; }
 
-        body.theme-tmb {
-            background-image: 
-                radial-gradient(at 0% 0%, rgba(168, 85, 247, 0.20) 0px, transparent 50%),
-                radial-gradient(at 100% 0%, rgba(139, 92, 246, 0.15) 0px, transparent 50%),
-                radial-gradient(at 50% 100%, rgba(126, 34, 206, 0.12) 0px, transparent 50%);
-        }
+    .players-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px; margin-bottom: 15px; }
+    .player-card { border: 2px solid #ddd; border-radius: 6px; padding: 10px; background: #fff; position: relative; }
+    .player-card.active { border-color: var(--primary); box-shadow: 0 0 8px rgba(211,47,47,0.4); }
+    .player-card.in-jail-card { border-color: #d32f2f !important; animation: blinkJailCard 1s infinite alternate; }
+    
+    .player-header { display: flex; align-items: center; gap: 8px; font-weight: bold; margin-bottom: 5px; }
+    .color-dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; border: 1px solid #999; }
+    
+    .financial-details { font-size: 0.85rem; background: #fafafa; border: 1px solid #eee; padding: 6px; border-radius: 4px; margin-top: 5px; }
+    .financial-row { display: flex; justify-content: space-between; margin-bottom: 2px; }
+    .financial-row.fortuna { border-top: 1px dashed #ccc; padding-top: 3px; font-weight: bold; color: #b71c1c; font-size: 0.95rem; }
 
-        .glass-card {
-            background: rgba(17, 24, 39, 0.75);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
-        }
+    .player-assets { font-size: 0.75rem; color: #444; margin-top: 6px; padding-top: 6px; border-top: 1px dashed #ddd; max-height: 90px; overflow-y: auto; }
 
-        .glass-input {
-            background: rgba(31, 41, 55, 0.6);
-            backdrop-filter: blur(8px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-        }
+    .dice-section { text-align: center; margin: 15px 0; }
+    .dice-container { display: flex; flex-direction: column; gap: 10px; align-items: center; margin: 10px 0; }
+    .dice-row { display: flex; gap: 8px; justify-content: center; width: 100%; max-width: 400px; }
+    .dice-btn { flex: 1; padding: 12px; font-size: 1.2rem; font-weight: bold; border: 2px solid #ccc; background: #fff; border-radius: 6px; cursor: pointer; }
+    .dice-btn.selected { background: var(--primary); color: white; border-color: var(--primary-dark); }
+    .dice-btn:disabled { opacity: 0.6; cursor: not-allowed; }
 
-        .glass-input:focus {
-            border-color: rgba(99, 102, 241, 0.6);
-            box-shadow: 0 0 20px rgba(99, 102, 241, 0.25);
-        }
+    .action-box { background: #eef2f7; border-left: 5px solid var(--primary); padding: 15px; border-radius: 4px; margin-top: 15px; transition: 0.3s; }
+    .action-box.jail-alert { background: #ffebee; border-left-color: #d32f2f; animation: blinkRedBox 0.8s infinite alternate; }
+    
+    .action-title { font-size: 1.1rem; font-weight: bold; margin-bottom: 8px; }
+    .action-summary { background: #ffffff; border: 1px solid #cbd5e1; padding: 8px 12px; border-radius: 4px; margin-bottom: 10px; font-size: 0.9rem; line-height: 1.4; color: #1e293b; }
 
-        .glow-button {
-            position: relative;
-            transition: all 0.3s ease;
-        }
+    .jail-banner { background: #b71c1c; color: white; padding: 10px; border-radius: 6px; font-weight: bold; text-align: center; font-size: 1.05rem; margin-bottom: 12px; letter-spacing: 0.5px; }
 
-        .glow-button::after {
-            content: '';
-            position: absolute;
-            inset: -2px;
-            background: linear-gradient(45deg, #6366f1, #a855f7, #10b981);
-            border-radius: 0.5rem;
-            z-index: -1;
-            opacity: 0;
-            filter: blur(10px);
-            transition: opacity 0.3s ease;
-        }
+    @keyframes blinkRedBox {
+      from { box-shadow: 0 0 5px rgba(211, 47, 47, 0.4); }
+      to { box-shadow: 0 0 18px rgba(211, 47, 47, 0.9); }
+    }
 
-        .glow-button:hover::after {
-            opacity: 0.8;
-        }
+    @keyframes blinkJailCard {
+      from { background-color: #ffffff; }
+      to { background-color: #ffebee; }
+    }
 
-        .switch-checkbox:checked + .switch-label {
-            background: linear-gradient(90deg, #10b981, #059669);
-            box-shadow: 0 0 15px rgba(16, 185, 129, 0.4);
-        }
+    .logs-list { max-height: 150px; overflow-y: auto; font-size: 0.85rem; background: #fafafa; padding: 8px; border: 1px solid #eee; }
+    .log-item { margin-bottom: 4px; border-bottom: 1px dashed #ddd; padding-bottom: 2px; }
 
-        .switch-checkbox:checked + .switch-label .switch-ball {
-            transform: translateX(1.5rem);
-        }
-
-        ::-webkit-scrollbar {
-            width: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: rgba(15, 23, 42, 0.6);
-        }
-        ::-webkit-scrollbar-thumb {
-            background: rgba(99, 102, 241, 0.4);
-            border-radius: 4px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: rgba(99, 102, 241, 0.7);
-        }
-
-        .tab-btn {
-            transition: all 0.25s ease;
-        }
-        .tab-btn.active {
-            background-color: rgba(255, 255, 255, 0.1);
-            border-color: rgba(255, 255, 255, 0.2);
-            color: #ffffff;
-            box-shadow: 0 0 15px rgba(255, 255, 255, 0.1);
-        }
-    </style>
+    .hidden { display: none !important; }
+  </style>
 </head>
-<body id="appBody" class="theme-hotmart text-slate-100 min-h-screen flex flex-col justify-between selection:bg-indigo-500 selection:text-white">
+<body>
 
-    <header class="w-full border-b border-slate-800/80 bg-slate-900/60 backdrop-blur-md sticky top-0 z-40">
-        <div class="max-w-5xl mx-auto px-4 py-3.5 flex flex-wrap justify-between items-center gap-4">
-            
-            <!-- Logo & Coprodutor Switcher -->
-            <div class="flex items-center gap-4">
-                <div class="flex items-center gap-3">
-                    <div id="logoIconBg" class="w-10 h-10 rounded-xl bg-gradient-to-tr from-orange-500 to-amber-500 flex items-center justify-center shadow-lg transition-all duration-300">
-                        <i data-lucide="layers" class="w-6 h-6 text-white"></i>
-                    </div>
-                    <div>
-                        <h1 class="font-extrabold text-lg tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white via-slate-200 to-slate-400">
-                            VALIDADOR<span id="logoSubText" class="text-orange-400 transition-colors duration-300">PRO</span>
-                        </h1>
-                        <p class="text-xs text-slate-400 font-medium">Gestão de Catálogo Multiplataforma</p>
-                    </div>
-                </div>
+<div class="container">
+  <header>
+    <h1>Banco Imobiliário Jr. — Gerenciador</h1>
+  </header>
 
-                <!-- Seletor de Coprodutor -->
-                <div class="flex items-center gap-2 bg-slate-950/80 p-1.5 rounded-xl border border-slate-800">
-                    <i data-lucide="user-check" class="w-4 h-4 text-indigo-400 ml-1"></i>
-                    <select 
-                        id="coprodutorSelect" 
-                        onchange="onCoprodutorChange()"
-                        class="bg-transparent text-xs font-bold text-slate-200 focus:outline-none cursor-pointer pr-1"
-                    ></select>
-                    
-                    <button 
-                        onclick="addCoprodutor()" 
-                        title="Adicionar Novo Coprodutor"
-                        class="p-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/30 text-xs transition active:scale-95 flex items-center gap-1"
-                    >
-                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                    </button>
-                    
-                    <button 
-                        id="deleteCoprodutorBtn"
-                        onclick="deleteCoprodutor()" 
-                        title="Excluir Coprodutor Ativo"
-                        class="p-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-400 border border-rose-500/30 text-xs transition active:scale-95"
-                    >
-                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                    </button>
-                </div>
+  <!-- TELA 1: CADASTRO -->
+  <div id="setup-screen" class="card">
+    <h2>Cadastrar Jogadores</h2>
+    <div id="players-setup-list">
+      <div class="form-group player-input-row">
+        <input type="text" placeholder="Nome do Jogador 1" class="player-name">
+        <input type="color" value="#e53935" class="player-color">
+        <button class="btn btn-danger" onclick="removePlayerRow(this)">X</button>
+      </div>
+      <div class="form-group player-input-row">
+        <input type="text" placeholder="Nome do Jogador 2" class="player-name">
+        <input type="color" value="#1e88e5" class="player-color">
+        <button class="btn btn-danger" onclick="removePlayerRow(this)">X</button>
+      </div>
+    </div>
+    <div style="margin-top: 10px;">
+      <button class="btn btn-secondary" onclick="addPlayerRow()">+ Adicionar Jogador</button>
+      <button class="btn btn-success" onclick="startGame()" style="float: right;">Iniciar Jogo</button>
+    </div>
+  </div>
+
+  <!-- TELA 2: PAINEL DE JOGO -->
+  <div id="game-screen" class="hidden">
+    <div class="players-summary" id="players-summary"></div>
+
+    <div class="card" id="turn-card">
+      <h2>Vez de: <span id="current-player-name" style="color: var(--primary);"></span></h2>
+      <p>Posição atual: <strong><span id="current-player-pos">Casa 1 - Início</span></strong></p>
+      
+      <!-- Seletor de Dados Físicos -->
+      <div class="dice-section" id="dice-input-area">
+        <p style="font-size: 0.9rem; color: #555;">Selecione os números tirados nos 2 dados físicos:</p>
+        <div class="dice-container">
+          <div>
+            <span style="font-size: 0.85rem; font-weight: bold;">Dado 1:</span>
+            <div class="dice-row" id="dice1-row">
+              <button class="dice-btn" onclick="selectDice(1, 1)">1</button>
+              <button class="dice-btn" onclick="selectDice(1, 2)">2</button>
+              <button class="dice-btn" onclick="selectDice(1, 3)">3</button>
+              <button class="dice-btn" onclick="selectDice(1, 4)">4</button>
+              <button class="dice-btn" onclick="selectDice(1, 5)">5</button>
+              <button class="dice-btn" onclick="selectDice(1, 6)">6</button>
             </div>
-
-            <!-- Platform Switcher Tabs -->
-            <div class="flex items-center p-1 bg-slate-950/70 rounded-xl border border-slate-800 gap-1">
-                <button 
-                    id="tabHotmart"
-                    onclick="switchPlatform('hotmart')" 
-                    class="tab-btn active px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 border border-transparent text-slate-400 hover:text-slate-200"
-                >
-                    <span class="w-2 h-2 rounded-full bg-orange-500"></span>
-                    Hotmart (<span id="hotmartCountLabel">104</span>)
-                </button>
-                <button 
-                    id="tabGreenn"
-                    onclick="switchPlatform('greenn')" 
-                    class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 border border-transparent text-slate-400 hover:text-slate-200"
-                >
-                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                    Greenn (58)
-                </button>
-                <button 
-                    id="tabTmb"
-                    onclick="switchPlatform('tmb')" 
-                    class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 border border-transparent text-slate-400 hover:text-slate-200"
-                >
-                    <span class="w-2 h-2 rounded-full bg-purple-500"></span>
-                    TMB (96)
-                </button>
+          </div>
+          <div>
+            <span style="font-size: 0.85rem; font-weight: bold;">Dado 2:</span>
+            <div class="dice-row" id="dice2-row">
+              <button class="dice-btn" onclick="selectDice(2, 1)">1</button>
+              <button class="dice-btn" onclick="selectDice(2, 2)">2</button>
+              <button class="dice-btn" onclick="selectDice(2, 3)">3</button>
+              <button class="dice-btn" onclick="selectDice(2, 4)">4</button>
+              <button class="dice-btn" onclick="selectDice(2, 5)">5</button>
+              <button class="dice-btn" onclick="selectDice(2, 6)">6</button>
             </div>
-
-            <!-- Toggle Ocultar Validados + Stats Header -->
-            <div class="flex items-center gap-3">
-                <div class="flex items-center gap-2 bg-slate-950/60 px-3 py-1.5 rounded-xl border border-slate-800 text-xs">
-                    <div class="relative inline-block w-9 h-5 align-middle select-none">
-                        <input 
-                            type="checkbox" 
-                            id="hideValidatedCheckbox" 
-                            onchange="toggleHideValidatedFilter()"
-                            class="switch-checkbox absolute opacity-0 w-0 h-0"
-                        />
-                        <label 
-                            for="hideValidatedCheckbox" 
-                            class="switch-label block overflow-hidden h-5 rounded-full bg-slate-800 border border-slate-700 cursor-pointer transition-all duration-300"
-                        >
-                            <span class="switch-ball block w-3.5 h-3.5 rounded-full bg-white shadow-md transform translate-x-0.5 translate-y-0.5 transition-transform duration-300"></span>
-                        </label>
-                    </div>
-                    <label for="hideValidatedCheckbox" class="text-xs font-semibold text-slate-300 cursor-pointer select-none">
-                        Ocultar Validados
-                    </label>
-                </div>
-
-                <div class="flex items-center gap-3 bg-slate-800/50 px-3.5 py-2 rounded-xl border border-slate-700/50 text-xs">
-                    <div class="flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                        <span class="text-slate-400">Validados:</span>
-                        <span id="validatedCount" class="font-bold text-white">0</span> / <span id="totalPlatformCount" class="text-slate-400">104</span>
-                    </div>
-                    <div class="w-px h-4 bg-slate-700"></div>
-                    <div class="text-indigo-300 font-extrabold" id="percentageText">0%</div>
-                </div>
-            </div>
-
-            <!-- Global Action Buttons + Excel Backup -->
-            <div class="flex items-center gap-2">
-                <!-- Botão Exportar Excel -->
-                <button 
-                    onclick="exportToExcel()" 
-                    title="Baixar backup dos dados do coprodutor ativo em Excel (.xlsx)"
-                    class="px-3 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-semibold flex items-center gap-1.5 transition active:scale-95"
-                >
-                    <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
-                    <span>Exportar (.xlsx)</span>
-                </button>
-
-                <!-- Botão Importar Excel -->
-                <button 
-                    onclick="triggerImportExcel()" 
-                    title="Carregar backup para o coprodutor ativo a partir de um Excel (.xlsx)"
-                    class="px-3 py-1.5 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 border border-sky-500/30 text-xs font-semibold flex items-center gap-1.5 transition active:scale-95"
-                >
-                    <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-                    <span>Importar (.xlsx)</span>
-                </button>
-                <input type="file" id="excelFileInput" accept=".xlsx, .xls" class="hidden" onchange="importFromExcel(event)" />
-
-                <div class="w-px h-4 bg-slate-800"></div>
-
-                <button 
-                    id="selectAllBtn"
-                    onclick="handleSelectAllClick()" 
-                    title="Marcar todos os itens da plataforma ativa (Requer 3 cliques)"
-                    class="px-3 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-semibold flex items-center gap-1.5 transition active:scale-95 min-w-[120px] justify-center"
-                >
-                    <i data-lucide="check-check" class="w-3.5 h-3.5"></i>
-                    <span id="selectAllBtnText">Marcar Todos</span>
-                </button>
-                <button 
-                    id="unselectAllBtn"
-                    onclick="handleUnselectAllClick()" 
-                    title="Desmarcar todos os itens da plataforma ativa (Requer 3 cliques)"
-                    class="px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-semibold flex items-center gap-1.5 transition active:scale-95 min-w-[130px] justify-center"
-                >
-                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-                    <span id="unselectAllBtnText">Desmarcar Todos</span>
-                </button>
-            </div>
+          </div>
         </div>
-        <!-- Progress Bar Line -->
-        <div class="w-full bg-slate-800/50 h-1.5 overflow-hidden">
-            <div id="topProgressBar" class="h-full bg-gradient-to-r from-orange-500 via-amber-500 to-yellow-400 transition-all duration-300 w-0"></div>
-        </div>
-    </header>
+        <button class="btn btn-success" id="btn-roll" onclick="processTurn()" style="width: 100%; max-width: 400px; padding: 12px;" disabled>Confirmar Jogada</button>
+      </div>
 
-    <main class="max-w-3xl mx-auto w-full px-4 py-8 flex-1 flex flex-col justify-center">
+      <!-- Área de Ações -->
+      <div id="action-area" class="action-box hidden">
+        <div class="action-title" id="action-title">Ação da Casa</div>
+        <div id="action-summary" class="action-summary"></div>
+        <div id="action-desc" style="margin-bottom: 12px;"></div>
+        <div id="action-buttons" style="display: flex; gap: 8px; flex-wrap: wrap;"></div>
+      </div>
 
-        <!-- Search Bar Section -->
-        <div class="relative mb-6">
-            <div class="relative flex items-center">
-                <i data-lucide="search" class="w-5 h-5 absolute left-4 text-slate-400 pointer-events-none"></i>
-                <input 
-                    type="text" 
-                    id="searchInput"
-                    oninput="onSearchInput()"
-                    placeholder="Buscar na plataforma ativa por Número (ex: 12), Nome ou Valor..." 
-                    class="w-full pl-12 pr-10 py-3.5 rounded-2xl glass-input text-sm text-slate-100 placeholder-slate-400 focus:outline-none transition shadow-lg"
-                    autocomplete="off"
-                >
-                <button 
-                    id="clearSearchBtn"
-                    onclick="clearSearch()"
-                    class="hidden absolute right-3 p-1 rounded-lg hover:bg-slate-700/50 text-slate-400 hover:text-slate-200 transition"
-                >
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
-            </div>
-
-            <!-- Search Dynamic Dropdown Results -->
-            <div 
-                id="searchResults" 
-                class="hidden absolute left-0 right-0 top-full mt-2 glass-card rounded-2xl border border-slate-700/80 max-h-64 overflow-y-auto divide-y divide-slate-800 z-50 shadow-2xl"
-            ></div>
-        </div>
-
-        <div class="glass-card rounded-3xl p-6 sm:p-8 relative overflow-hidden">
-            
-            <!-- Top Badges Row -->
-            <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
-                <div class="flex items-center gap-2">
-                    <span id="numBadge" class="px-3 py-1 rounded-xl bg-orange-500/20 border border-orange-500/30 text-orange-300 font-extrabold text-sm tracking-wide transition-all duration-300">
-                        <span id="displayNum">1</span>º Produto
-                    </span>
-                    <span id="newBadge" class="hidden px-2.5 py-1 rounded-xl text-xs font-black tracking-wider bg-indigo-500/30 text-indigo-300 border border-indigo-500/50 animate-pulse">
-                        [NOVO]
-                    </span>
-                    <span id="platformBadge" class="px-2.5 py-1 rounded-xl text-xs font-bold uppercase tracking-wider bg-orange-500/20 text-orange-400 border border-orange-500/30">
-                        Hotmart
-                    </span>
-                </div>
-
-                <!-- Extra Info Display -->
-                <div id="extraInfoContainer" class="flex items-center gap-2">
-                    <div id="displayStatus" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>Vendas ativas
-                    </div>
-                    <div class="flex items-center gap-1.5 text-xs text-slate-400 bg-slate-900/60 px-3 py-1.5 rounded-xl border border-slate-800">
-                        <span id="extraInfoLabel">ID:</span> 
-                        <span id="displayExtraValue" class="font-mono font-bold text-slate-200">8433965</span>
-                        <button 
-                            id="copyExtraBtn"
-                            onclick="copyExtraToClipboard()" 
-                            title="Copiar Código / Valor"
-                            class="ml-1 px-2 py-0.5 rounded-lg bg-orange-500/20 hover:bg-orange-500/30 text-orange-300 border border-orange-500/30 text-[11px] font-semibold flex items-center gap-1 transition active:scale-95"
-                        >
-                            <i data-lucide="copy" class="w-3 h-3"></i>
-                            <span id="copyExtraBtnText">Copiar</span>
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Copiable Product Name Box -->
-            <div class="mb-6 relative">
-                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-                    Nome do Produto (Campo Copiável)
-                </label>
-                <div class="relative">
-                    <textarea 
-                        id="productNameInput" 
-                        readonly 
-                        rows="2"
-                        class="w-full glass-input rounded-2xl p-4 pr-36 text-slate-100 font-bold text-base sm:text-lg resize-none focus:outline-none transition leading-snug cursor-pointer select-all"
-                        onclick="this.select()"
-                    ></textarea>
-                    
-                    <button 
-                        id="copyBtn"
-                        onclick="copyToClipboard()" 
-                        class="absolute right-3 bottom-3 glow-button bg-orange-600 hover:bg-orange-500 text-white font-semibold text-xs px-4 py-2.5 rounded-xl flex items-center gap-2 transition shadow-lg active:scale-95"
-                    >
-                        <i data-lucide="copy" id="copyIcon" class="w-4 h-4"></i>
-                        <span id="copyBtnText">Copiar Nome</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Divider -->
-            <div class="w-full h-px bg-slate-800/80 mb-6"></div>
-
-            <!-- Validation Checkbox Section -->
-            <div class="flex flex-wrap items-center justify-between gap-4">
-                <div class="flex items-center gap-3">
-                    <div class="relative inline-block w-12 h-6 align-middle select-none">
-                        <input 
-                            type="checkbox" 
-                            id="validationCheckbox" 
-                            onchange="toggleValidationStatus()"
-                            class="switch-checkbox absolute opacity-0 w-0 h-0"
-                        />
-                        <label 
-                            for="validationCheckbox" 
-                            class="switch-label block overflow-hidden h-6 rounded-full bg-slate-800 border border-slate-700 cursor-pointer transition-all duration-300"
-                        >
-                            <span class="switch-ball block w-4 h-4 rounded-full bg-white shadow-md transform translate-x-1 translate-y-0.5 transition-transform duration-300"></span>
-                        </label>
-                    </div>
-                    <label for="validationCheckbox" class="text-sm font-semibold text-slate-300 cursor-pointer select-none">
-                        Validar item processado
-                    </label>
-                </div>
-
-                <!-- Shortcuts Helper -->
-                <div class="hidden sm:flex items-center gap-2 text-xs text-slate-500">
-                    <span>Navegação:</span>
-                    <kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-700 rounded text-slate-300 font-mono">←</kbd>
-                    <kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-700 rounded text-slate-300 font-mono">→</kbd>
-                </div>
-            </div>
-        </div>
-
-        <!-- Navigation Buttons -->
-        <div class="grid grid-cols-2 gap-4 mt-6">
-            <button 
-                onclick="previousItem()" 
-                class="px-5 py-3.5 rounded-2xl glass-card hover:bg-slate-800/80 text-slate-200 font-semibold text-sm flex items-center justify-center gap-2 transition active:scale-95 group border border-slate-700/60"
-            >
-                <i data-lucide="arrow-left" class="w-4 h-4 text-slate-400 group-hover:-translate-x-1 transition-transform"></i>
-                <span>Anterior</span>
-            </button>
-
-            <button 
-                id="nextBtn"
-                onclick="nextItem()" 
-                class="px-5 py-3.5 rounded-2xl bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white font-semibold text-sm flex items-center justify-center gap-2 transition shadow-lg active:scale-95 group"
-            >
-                <span>Próximo</span>
-                <span id="nextItemBadge" class="px-2 py-0.5 rounded-lg bg-white/20 text-xs font-mono">#2</span>
-                <i data-lucide="arrow-right" class="w-4 h-4 text-white group-hover:translate-x-1 transition-transform"></i>
-            </button>
-        </div>
-    </main>
-
-    <div id="toastNotification" class="fixed bottom-6 right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 ease-out pointer-events-none">
-        <div class="glass-card px-4 py-3 rounded-xl border border-slate-700/50 shadow-2xl flex items-center gap-3 text-xs font-semibold text-white">
-            <div id="toastIconContainer" class="p-1 rounded-lg bg-orange-500/20 text-orange-400">
-                <i data-lucide="info" id="toastIcon" class="w-4 h-4"></i>
-            </div>
-            <span id="toastMessage">Ação realizada com sucesso!</span>
-        </div>
+      <!-- Menu de Operações Opcionais do Turno -->
+      <div style="margin-top: 15px; border-top: 1px solid #ddd; padding-top: 10px; display: flex; gap: 8px; flex-wrap: wrap;">
+        <button class="btn btn-secondary" onclick="openBuildModal()">🏗️ Gestão de Construções</button>
+        <button class="btn btn-secondary" onclick="openCardsModal()">🃏 Cartas Guardadas</button>
+      </div>
     </div>
 
-    <!-- Footer -->
-    <footer class="w-full text-center py-4 text-xs text-slate-500 border-t border-slate-800/50">
-        Validador Pro &copy; 2026 &bull; Hotmart, Greenn & TMB Catalog Management
-    </footer>
+    <div class="card">
+      <h2>Histórico da Partida</h2>
+      <div class="logs-list" id="game-logs"></div>
+    </div>
+  </div>
+</div>
 
-    <!-- Firebase SDK Imports & Storage Logic -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+<script>
+const BOARD = [
+  { id: 1, name: "Início", type: "start" },
+  { id: 2, name: "Jardim Botânico", type: "property", propId: 4, price: 60, color: "#8bc34a" },
+  { id: 3, name: "Sorte ou Revés", type: "card" },
+  { id: 4, name: "Empresa de Videogame", type: "company", propId: 18, price: 200, mult: 50 },
+  { id: 5, name: "Loja de Animais", type: "property", propId: 3, price: 75, color: "#8bc34a" },
+  { id: 6, name: "Sorte ou Revés", type: "card" },
+  { id: 7, name: "Estádio de Futebol", type: "property", propId: 2, price: 220, color: "#e91e63" },
+  { id: 8, name: "Empresa de Celular", type: "company", propId: 17, price: 200, mult: 50 },
+  { id: 9, name: "Ginásio Esportivo", type: "property", propId: 1, price: 220, color: "#e91e63" },
+  { id: 10, name: "Detenção / Visitas", type: "jail" },
+  { id: 11, name: "Sorte ou Revés", type: "card" },
+  { id: 12, name: "Teatro", type: "property", propId: 8, price: 180, color: "#9c27b0" },
+  { id: 13, name: "Empresa de Brinquedos", type: "company", propId: 24, price: 200, mult: 50 },
+  { id: 14, name: "Cinema", type: "property", propId: 7, price: 200, color: "#9c27b0" },
+  { id: 15, name: "Construtora", type: "builder" },
+  { id: 16, name: "Fábrica de Supermassa", type: "property", propId: 5, price: 400, color: "#ff9800" },
+  { id: 17, name: "Loja de Doces", type: "property", propId: 6, price: 350, color: "#ff9800" },
+  { id: 18, name: "Biblioteca", type: "property", propId: 12, price: 100, color: "#795548" },
+  { id: 19, name: "Feriado", type: "holiday" },
+  { id: 20, name: "Escola", type: "property", propId: 11, price: 120, color: "#795548" },
+  { id: 21, name: "Empresa de Salgadinhos", type: "company", propId: 23, price: 200, mult: 50 },
+  { id: 22, name: "Compra Livre", type: "free_buy" },
+  { id: 23, name: "Sorte ou Revés", type: "card" },
+  { id: 24, name: "Hamburgueria", type: "property", propId: 9, price: 160, color: "#2196f3" },
+  { id: 25, name: "Pizzaria", type: "property", propId: 16, price: 140, color: "#2196f3" },
+  { id: 26, name: "Restaurante Japonês", type: "property", propId: 10, price: 140, color: "#2196f3" },
+  { id: 27, name: "Empresa de Bolos", type: "company", propId: 22, price: 150, mult: 40 },
+  { id: 28, name: "Vá para a Detenção", type: "go_jail" },
+  { id: 29, name: "Parque de Diversões", type: "property", propId: 15, price: 300, color: "#4caf50" },
+  { id: 30, name: "Sorte ou Revés", type: "card" },
+  { id: 31, name: "Pista de Patinação", type: "property", propId: 14, price: 300, color: "#4caf50" },
+  { id: 32, name: "Pista de Kart", type: "property", propId: 13, price: 320, color: "#4caf50" },
+  { id: 33, name: "Shopping Center", type: "property", propId: 20, price: 260, color: "#00bcd4" },
+  { id: 34, name: "Empresa de Roupas", type: "company", propId: 21, price: 150, mult: 40 },
+  { id: 35, name: "Supermercado", type: "property", propId: 19, price: 280, color: "#00bcd4" },
+  { id: 36, name: "Sorte ou Revés", type: "card" }
+];
 
-        const firebaseConfig = {
-            apiKey: "AIzaSyCQ4Zn0c2z4ogdSwBD364cvmm3NSkoBC6I",
-            authDomain: "joice-ac6ed.firebaseapp.com",
-            projectId: "joice-ac6ed",
-            storageBucket: "joice-ac6ed.firebasestorage.app",
-            messagingSenderId: "956744607142",
-            appId: "1:956744607142:web:865c5bf044ab91f1429b67",
-            measurementId: "G-5M2PDJR9KB"
-        };
+const PROPERTY_DETAILS = {
+  1: { rent: 18, c1: 90, hotel: 250, shop: 700, buildCost: 150 },
+  2: { rent: 18, c1: 90, hotel: 250, shop: 700, buildCost: 150 },
+  3: { rent: 4, c1: 20, hotel: 60, shop: 180, buildCost: 50 },
+  4: { rent: 2, c1: 20, hotel: 30, shop: 90, buildCost: 50 },
+  5: { rent: 35, c1: 175, hotel: 500, shop: 1100, buildCost: 200 },
+  6: { rent: 50, c1: 200, hotel: 600, shop: 1400, buildCost: 200 },
+  7: { rent: 14, c1: 70, hotel: 200, shop: 550, buildCost: 100 },
+  8: { rent: 16, c1: 80, hotel: 220, shop: 600, buildCost: 100 },
+  9: { rent: 10, c1: 50, hotel: 150, shop: 450, buildCost: 100 },
+  10: { rent: 10, c1: 50, hotel: 150, shop: 450, buildCost: 100 },
+  11: { rent: 8, c1: 40, hotel: 100, shop: 300, buildCost: 50 },
+  12: { rent: 6, c1: 30, hotel: 90, shop: 270, buildCost: 50 },
+  13: { rent: 26, c1: 130, hotel: 390, shop: 900, buildCost: 200 },
+  14: { rent: 26, c1: 130, hotel: 390, shop: 900, buildCost: 200 },
+  15: { rent: 28, c1: 150, hotel: 450, shop: 1000, buildCost: 200 },
+  16: { rent: 12, c1: 60, hotel: 180, shop: 500, buildCost: 100 },
+  19: { rent: 22, c1: 110, hotel: 330, shop: 800, buildCost: 150 },
+  20: { rent: 26, c1: 130, hotel: 360, shop: 850, buildCost: 150 }
+};
 
-        const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
-        const db = getFirestore(app);
+const DECK_CARDS = [
+  { id: 1, type: "reves", desc: "Você vai começar um curso de inglês e ganhou um bom desconto. Pague $ 200", val: -200 },
+  { id: 2, type: "sorte", desc: "O dia do seu casamento chegou. Receba $ 50 de cada jogador", action: "wedding" },
+  { id: 3, type: "reves", desc: "Reformou sua casa. Pague $ 50", val: -50 },
+  { id: 4, type: "sorte", desc: "Seu livro será publicado por uma grande editora. Receba $ 200", val: 200 },
+  { id: 5, type: "sorte", desc: "Habeas Corpus. Guarde esta carta para se livrar da Detenção", special: "habeas" },
+  { id: 6, type: "reves", desc: "Entre no camburão e vá para a Detenção e sem reclamar!", special: "jail" },
+  { id: 7, type: "sorte", desc: "Vá até o início e... Receba $ 200", special: "go_start" },
+  { id: 8, type: "sorte", desc: "Ganhou intercâmbio para a Europa. Receba $ 100", val: 100 },
+  { id: 9, type: "reves", desc: "Jogou lixo pela janela do carro e foi multado. Pague $ 20", val: -20 },
+  { id: 10, type: "reves", desc: "Seu brinquedo quebrou e precisa de conserto. Pague $ 20", val: -20 },
+  { id: 11, type: "sorte", desc: "Recebeu o prêmio de Profissional do Ano. Receba $ 10", val: 10 },
+  { id: 12, type: "sorte", desc: "Jogue os dados novamente e avance seu peão", special: "roll_again" },
+  { id: 13, type: "sorte", desc: "Compra livre. Guarde esta carta para comprar uma propriedade sem construções", special: "free_buy_card" },
+  { id: 14, type: "reves", desc: "Quebrou a janela do vizinho jogando futebol. Pague $ 50", val: -50 },
+  { id: 15, type: "sorte", desc: "Ganhou concurso de beleza. Receba $ 75", val: 75 },
+  { id: 16, type: "sorte", desc: "Apostou no cavalo azarão vencedor. Receba $ 100", val: 100 },
+  { id: 17, type: "reves", desc: "Estava no celular enquanto dirigia e bateu. Pague $ 45", val: -45 },
+  { id: 18, type: "sorte", desc: "Recebeu uma herança inesperada. Receba $ 75", val: 75 },
+  { id: 19, type: "reves", desc: "Perdeu sua mochila! Compre uma nova. Pague $ 20", val: -20 },
+  { id: 20, type: "sorte", desc: "Sua casa será despropriada para o metrô. Receba $ 60 de indenização", val: 60 },
+  { id: 21, type: "sorte", desc: "Seu picolé veio com o palito premiado! Receba $ 150", val: 150 },
+  { id: 22, type: "sorte", desc: "Seu iate afundou mas você tinha seguro. Receba $ 25", val: 25 },
+  { id: 23, type: "reves", desc: "Seu cachorro ficou doente, compre remédios. Pague $ 30", val: -30 },
+  { id: 24, type: "reves", desc: "Comprou uma obra de arte falsificada. Pague $ 22", val: -22 },
+  { id: 25, type: "mista", desc: "Se tirou nº par na soma dos dados, receba $ 100. Se ímpar, pague $ 100.", special: "even_odd" },
+  { id: 26, type: "reves", desc: "Seu iate precisa de manutenção. Pague $ 9", val: -9 },
+  { id: 27, type: "reves", desc: "Deixou o celular cair no chão e quebrou a tela. Pague $ 100", val: -100 },
+  { id: 28, type: "sorte", desc: "Ganhou sozinho na loteria! Receba $ 80", val: 80 },
+  { id: 29, type: "reves", desc: "Atingiu o pacote de internet do mês. Pague extra $ 30", val: -30 },
+  { id: 30, type: "reves", desc: "Perdeu aposta num campeonato de videogame. Pague $ 40", val: -40 },
+  { id: 31, type: "reves", desc: "Pegou chuva e encharcou seus cadernos. Pague $ 60", val: -60 }
+];
 
-        let activeUnsubscribe = null;
+let players = [];
+let currentPlayerIdx = 0;
+let dice1 = 0, dice2 = 0;
+let doubleCount = 0;
+let turnInProgress = false;
+let propertiesState = {};
 
-        window.initStorageForCoprodutor = async function(coprodutorId) {
-            window.loadValidationStateFromLocalStorage(coprodutorId);
+function addPlayerRow() {
+  const container = document.getElementById('players-setup-list');
+  const count = container.children.length + 1;
+  const colors = ['#e53935', '#1e88e5', '#43a047', '#fdd835', '#8e24aa', '#fb8c00'];
+  const defaultColor = colors[(count - 1) % colors.length];
 
-            try {
-                if (!auth.currentUser) await signInAnonymously(auth);
+  const div = document.createElement('div');
+  div.className = 'form-group player-input-row';
+  div.innerHTML = `
+    <input type="text" placeholder="Nome do Jogador ${count}" class="player-name">
+    <input type="color" value="${defaultColor}" class="player-color">
+    <button class="btn btn-danger" onclick="removePlayerRow(this)">X</button>
+  `;
+  container.appendChild(div);
+}
 
-                window.firestoreDb = db;
-                window.docFunc = doc;
-                window.setDocFunc = setDoc;
+function removePlayerRow(btn) {
+  if (document.querySelectorAll('.player-input-row').length > 2) {
+    btn.parentElement.remove();
+  }
+}
 
-                const docName = coprodutorId === 'joice' ? 'validacoes' : `validacoes_${coprodutorId}`;
-                const docRef = doc(db, 'catalogo', docName);
+function startGame() {
+  const rows = document.querySelectorAll('.player-input-row');
+  players = [];
+  rows.forEach((row, idx) => {
+    const name = row.querySelector('.player-name').value.trim() || `Jogador ${idx + 1}`;
+    const color = row.querySelector('.player-color').value;
+    players.push({
+      id: idx + 1,
+      name: name,
+      color: color,
+      money: 2458,
+      position: 1,
+      inJail: false,
+      jailTurns: 0,
+      cards: []
+    });
+  });
 
-                if (activeUnsubscribe) activeUnsubscribe();
+  BOARD.forEach(b => {
+    if (b.propId) {
+      propertiesState[b.propId] = { ownerId: null, level: 0 };
+    }
+  });
 
-                activeUnsubscribe = onSnapshot(docRef, (snap) => {
-                    if (snap.exists()) {
-                        const data = snap.data();
-                        validatedHotmart.clear();
-                        validatedGreenn.clear();
-                        validatedTmb.clear();
+  document.getElementById('setup-screen').classList.add('hidden');
+  document.getElementById('game-screen').classList.remove('hidden');
 
-                        if (Array.isArray(data.hotmart)) data.hotmart.forEach(num => validatedHotmart.add(num));
-                        if (Array.isArray(data.greenn)) data.greenn.forEach(num => validatedGreenn.add(num));
-                        if (Array.isArray(data.tmb)) data.tmb.forEach(num => validatedTmb.add(num));
+  updateUI();
+  log(`O jogo começou com ${players.length} jogadores! Saldo inicial: $ 2.458`);
+}
 
-                        if (typeof updateProgressStats === 'function') updateProgressStats();
-                        if (typeof loadProduct === 'function' && typeof currentIndex !== 'undefined') loadProduct(currentIndex);
-                    }
-                }, (err) => {
-                    console.warn("Aviso na escuta em tempo real do Firestore:", err);
-                });
+function getPlayerProperties(playerId) {
+  return Object.keys(propertiesState).filter(propId => {
+    const state = propertiesState[propId];
+    const b = BOARD.find(x => x.propId == propId);
+    return state.ownerId === playerId && b && b.type === "property";
+  });
+}
 
-            } catch (err) {
-                console.warn("Erro ao inicializar Firebase (usando salvamento local):", err);
-            }
-        };
+function updateUI() {
+  const summary = document.getElementById('players-summary');
+  summary.innerHTML = '';
+  
+  const levelIcons = ["", " 🏠", " 🏨", " 🛍️"];
 
-        window.saveValidationToFirestore = async function() {
-            if (!window.firestoreDb || !window.docFunc || !window.setDocFunc) return;
+  players.forEach((p, idx) => {
+    const active = idx === currentPlayerIdx ? 'active' : '';
+    const jailClass = p.inJail ? 'in-jail-card' : '';
 
-            const docName = activeCoprodutorId === 'joice' ? 'validacoes' : `validacoes_${activeCoprodutorId}`;
-            const docRef = window.docFunc(window.firestoreDb, 'catalogo', docName);
+    let totalBensValue = 0;
+    let ownedItems = [];
 
-            try {
-                await window.setDocFunc(docRef, {
-                    coprodutor: getActiveCoprodutorName(),
-                    hotmart: Array.from(validatedHotmart),
-                    greenn: Array.from(validatedGreenn),
-                    tmb: Array.from(validatedTmb),
-                    updatedAt: new Date().toISOString()
-                }, { merge: true });
-            } catch (err) {
-                console.error("Erro ao salvar no Firestore:", err);
-            }
-        };
-    </script>
+    Object.keys(propertiesState).forEach(propId => {
+      const state = propertiesState[propId];
+      if (state.ownerId === p.id) {
+        const b = BOARD.find(x => x.propId == propId);
+        if (b) {
+          let itemValue = b.price;
+          const details = PROPERTY_DETAILS[propId];
+          if (details && state.level > 0) {
+            itemValue += (state.level * details.buildCost);
+          }
+          totalBensValue += itemValue;
 
-    <script>
-        // Dataset Hotmart (104 Produtos Ativos - Apostila com ID 8763909 atualizada como [NOVO])
-        const hotmartProducts = [
-            { num: 1, id: "8433965", name: "20 Dicas de Fontes Chaveadas", status: "Vendas ativas" },
-            { num: 2, id: "8426345", name: "Acelerador de Reparos de Equipamentos com Tecnologias Inverter", status: "Vendas ativas" },
-            { num: 3, id: "8435436", name: "Análise e manutenção de controladores de Carga MPPT", status: "Vendas ativas" },
-            { num: 4, id: "8435629", name: "Análise e manutenção de Inversores Híbridos", status: "Vendas ativas" },
-            { num: 5, id: "8435937", name: "Análise e Reparos de Inversores ON-Grid", status: "Vendas ativas" },
-            { num: 6, id: "8436325", name: "Eletrônica Base - TEORIA E PRÁTICA", status: "Vendas ativas" },
-            { num: 7, id: "8427200", name: "Eletrônica de Potência I", status: "Vendas ativas" },
-            { num: 8, id: "8433867", name: "Eletrônica do Zero ao Avançado", status: "Vendas ativas" },
-            { num: 9, id: "8425950", name: "Eletrônica Inicial Analógica", status: "Vendas ativas" },
-            { num: 10, id: "8386729", name: "Especialista em Manutenção em Esteiras de Academia", status: "Vendas ativas" },
-            { num: 11, id: "8354367", name: "Especialista em Manutenção em Inversores de Frequência e Soft Start", status: "Vendas ativas" },
-            { num: 12, id: "8386375", name: "Especialista em Manutenção em Inversores Solares", status: "Vendas ativas" },
-            { num: 13, id: "8429234", name: "Especialista em Manutenção em Máquinas Lava e Seca", status: "Vendas ativas" },
-            { num: 14, id: "8387896", name: "Especialista em Manutenção em Nobreak", status: "Vendas ativas" },
-            { num: 15, id: "8427590", name: "Instalação de Ar Condicionado Split", status: "Vendas ativas" },
-            { num: 16, id: "8436481", name: "Internet das coisas (IOT) ESP32", status: "Vendas ativas" },
-            { num: 17, id: "8427305", name: "Manutenção de Amplificadores de Áudio Class H", status: "Vendas ativas" },
-            { num: 18, id: "8426838", name: "Manutenção em caixas JBL", status: "Vendas ativas" },
-            { num: 19, id: "8393654", name: "Manutenção em Fontes ATX", status: "Vendas ativas" },
-            { num: 20, id: "8393622", name: "Manutenção em Fontes Chaveadas de Games", status: "Vendas ativas" },
-            { num: 21, id: "8393574", name: "Manutenção em Máquinas Inversoras de Solda", status: "Vendas ativas" },
-            { num: 22, id: "8436685", name: "MANUTENÇÃO EM PLACAS DE GELADEIRAS INVERTER", status: "Vendas ativas" },
-            { num: 23, id: "8429312", name: "Programação de microcontroladores e ESP32", status: "Vendas ativas" },
-            { num: 24, id: "8435225", name: "Reparos na prática de Fontes Chaveadas", status: "Vendas ativas" },
-            { num: 25, id: "8435060", name: "Semicondutores de Alta Potência", status: "Vendas ativas" },
-            { num: 26, id: "8434723", name: "Técnologias aplicadas em placas principais de televisores", status: "Vendas ativas" },
-            { num: 27, id: "8693807", name: "8 Apostilas - teste de componentes", status: "Vendas ativas", isNew: true },
-            { num: 28, id: "7988901", name: "A trilha do especialista", status: "Vendas ativas", isNew: true },
-            { num: 29, id: "8426199", name: "Acelerador de Reparos Eletrônicos", status: "Vendas ativas" },
-            { num: 30, id: "8389111", name: "Acesso 01 Ano - Especialista em Manutenção de Amplificadores de Áudio", status: "Vendas ativas" },
-            { num: 31, id: "8389107", name: "Acesso 02 Anos - Especialista em Manutenção de Amplificadores de áudio 2.0", status: "Vendas ativas" },
-            { num: 32, id: "8695594", name: "ACESSO VITALÍCIO - Pós Manutenção e Diagnóstico em Inversores Solares", status: "Vendas ativas", isNew: true },
-            { num: 33, id: "7729459", name: "Agente De Fontes Chaveadas", status: "Vendas ativas", isNew: true },
-            { num: 34, id: "7838222", name: "Agente de manutenção em Inversor de Frequência e Softstarter", status: "Vendas ativas", isNew: true },
-            { num: 35, id: "7838198", name: "Agente de manutenção em inversores solares", status: "Vendas ativas", isNew: true },
-            { num: 36, id: "8434658", name: "Altium Designer", status: "Vendas ativas" },
-            { num: 37, id: "7948522", name: "Análise DC Avançada", status: "Vendas ativas" },
-            { num: 38, id: "8434975", name: "Análise de CI's Aplicados em Fontes Chaveadas - Ativo", status: "Vendas ativas" },
-            { num: 39, id: "8435210", name: "Análise de Circuito Avançada em Placa de Notebooks - Fontes", status: "Vendas ativas" },
-            { num: 40, id: "7859704", name: "Análise e Diagnóstico de Placas de Ar-Condicionado VRF", status: "Vendas ativas", isNew: true },
-            { num: 41, id: "7859725", name: "Análise e Diagnóstico de Placas de Portão Inverter", status: "Vendas ativas", isNew: true },
-            { num: 42, id: "8427100", name: "Análise de Datasheets", status: "Vendas ativas" },
-            { num: 43, id: "8435538", name: "Análise e Manutenção de Inversor de Frequência", status: "Vendas ativas" },
-            { num: 44, id: "8435797", name: "Análise e Manutenção de Softstarter", status: "Vendas ativas" },
-            { num: 45, id: "8763909", name: "Apostilas - Componentes Aplicados em Eletrônica de Potência", status: "Vendas ativas", isNew: true },
-            { num: 46, id: "8435855", name: "Análise e Reparos de Inversores OFF-Grid", status: "Vendas ativas" },
-            { num: 47, id: "8435993", name: "Autoclave Tanda Color Class-N", status: "Vendas ativas" },
-            { num: 48, id: "8693779", name: "Como testar componentes eletrônicos e substitutos corretamente", status: "Vendas ativas" },
-            { num: 49, id: "8436090", name: "Conversores DC-DC não Isolados", status: "Vendas ativas" },
-            { num: 50, id: "8426274", name: "Curso Acelerador de Reparos em Inversores solares", status: "Vendas ativas" },
-            { num: 51, id: "8436130", name: "Curso de Análise de Circuito Integrado Aplicado a Fontes Chaveadas", status: "Vendas ativas" },
-            { num: 52, id: "8436178", name: "Curso de Analise de Circuitos de Fonte ATX - Corsair VS600", status: "Vendas ativas" },
-            { num: 53, id: "8436283", name: "Eletrônica Aplicada - Manutenção Industrial", status: "Vendas ativas" },
-            { num: 54, id: "8425192", name: "Eletrônica para todos", status: "Vendas ativas", isNew: true },
-            { num: 55, id: "8266981", name: "EMAC + Fontes 2026 - Especialização em Análise de Defeitos e Manutenção Avançada", status: "Vendas ativas", isNew: true },
-            { num: 56, id: "8427321", name: "Engenharia reversa de PCB", status: "Vendas ativas" },
-            { num: 57, id: "8426256", name: "ENTRADA EXECUTIVO - Diagnóstico de Bancada: Imersão de Reparo de Inversores", status: "Vendas ativas", isNew: true },
-            { num: 58, id: "8611794", name: "ENTRADA VIP - Diagnóstico de Bancada: Imersão de Reparo de Inversores Híbridos", status: "Vendas ativas", isNew: true },
-            { num: 59, id: "8426288", name: "ENTRADA VIP - Diagnóstico de Bancada: Imersão de Reparo de Inversores Híbridos Tp", status: "Vendas ativas", isNew: true },
-            { num: 60, id: "8586829", name: "ENTRADA VIP - Reparo em Inversores de Frequência e Soft Start", status: "Vendas ativas", isNew: true },
-            { num: 61, id: "8586878", name: "ENTRADA VIP - Semana do Reparo em Inversores de Frequência e Soft Start Tp", status: "Vendas ativas", isNew: true },
-            { num: 62, id: "8386559", name: "Especialista em Manutenção de Amplificadores de Áudio", status: "Vendas ativas" },
-            { num: 63, id: "7763455", name: "Especialista em manutenção de Equipamentos Odontológicos, Estética e Fisioterapia", status: "Vendas ativas" },
-            { num: 64, id: "8386661", name: "Especialista em Manutenção de Fontes Chaveadas", status: "Vendas ativas" },
-            { num: 65, id: "8436739", name: "Especialista em Manutenção de Mini System", status: "Vendas ativas", isNew: true },
-            { num: 66, id: "8388516", name: "Especialista em Manutenção de Placas de ar Inverter", status: "Vendas ativas" },
-            { num: 67, id: "8425848", name: "Especialista em Manutenção em Eletrônica de Potência", status: "Vendas ativas" },
-            { num: 68, id: "8386395", name: "Especialista em Manutenção em Placas Eletrônicas - Emac", status: "Vendas ativas" },
-            { num: 69, id: "8677120", name: "Especialista em Manutenção em Tecnologia Inverter 2.0", status: "Vendas ativas" },
-            { num: 70, id: "8386645", name: "Especialista em Manutenção em Televisores LED e LCD 2.0", status: "Vendas ativas" },
-            { num: 71, id: "8449193", name: "ESPECIALISTA PREMIUM", status: "Vendas ativas" },
-            { num: 72, id: "8426037", name: "Gestão de Marketing e Assistência Técnica", status: "Vendas ativas" },
-            { num: 73, id: "8428642", name: "Inteligência Artificial na Manutenção Eletrônica", status: "Vendas ativas" },
-            { num: 74, id: "8428785", name: "Manuseio de Osciloscópio", status: "Vendas ativas" },
-            { num: 75, id: "8427227", name: "Manutenção de Amplificadores de Áudio Classe AB", status: "Vendas ativas" },
-            { num: 76, id: "8393764", name: "Manutenção em Fonte Usina", status: "Vendas ativas" },
-            { num: 77, id: "8428855", name: "Módulos de potência CLASS-D e Fontes Automotivas", status: "Vendas ativas" },
-            { num: 78, id: "8367728", name: "Pós - Fontes Chaveadas (NOVO)", status: "Vendas ativas" },
-            { num: 79, id: "8677251", name: "Pós - Manutenção e Diagnóstico em Inversores Solares (NOVO)", status: "Vendas ativas" },
-            { num: 80, id: "8435565", name: "Procedimentos e Manutenção de Televisores (TV) - Na Prática", status: "Vendas ativas" },
-            { num: 81, id: "8435463", name: "Programação de microcontroladores PIC", status: "Vendas ativas" },
-            { num: 82, id: "8433940", name: "Programação e Leitura de Memorias FLASH e EEPROM", status: "Vendas ativas" },
-            { num: 83, id: "8434956", name: "Técnicas de Manutenção em Fontes de Televisores (TV) LED e LCD", status: "Vendas ativas" },
-            { num: 84, id: "8434812", name: "Técnicas de Reballing Solda BGA", status: "Vendas ativas" },
-            { num: 85, id: "8387686", name: "MTTD Técnicas de Manutenção por Testes de Dispositivos", status: "Vendas ativas" },
-            { num: 86, id: "7456107", name: "ENCICLOPÉDIA DE LIVROS - 7 LIVROS", status: "Vendas ativas" },
-            { num: 87, id: "7456256", name: "3 LIVROS DE FONTES CHAVEADAS", status: "Vendas ativas" },
-            { num: 88, id: "7456155", name: "3 LIVROS DE ELETRÔNICA DE POTÊNCIA", status: "Vendas ativas" },
-            { num: 89, id: "4035689", name: "EXPERT EM FONTES CHAVEADAS : 2 LIVROS FISICOS", status: "Vendas ativas" },
-            { num: 90, id: "8722895", name: "Livro 3: Eletrônica de potência - Conversores CC - CC", status: "Vendas ativas" },
-            { num: 91, id: "8722947", name: "Livro de Exercicios - Análise de circuitos e Defeitos", status: "Vendas ativas" },
-            { num: 92, id: "8427256", name: "Eletrônica Digital", status: "Vendas ativas" },
-            { num: 93, id: "8744134", name: "Manutenção em Fonte de TV's", status: "Vendas ativas", isNew: true },
-            { num: 94, id: "8744182", name: "Manutenção em Forno Micro-ondas", status: "Vendas ativas", isNew: true },
-            { num: 95, id: "8744259", name: "Manutenção em Fontes de Games", status: "Vendas ativas", isNew: true },
-            { num: 96, id: "8744328", name: "MENTORIA - Programação de Aceleração de Resultados", status: "Vendas ativas", isNew: true },
-            { num: 97, id: "8744413", name: "ONLIVES -  Instrumentação de Bancada", status: "Vendas ativas", isNew: true },
-            { num: 98, id: "8722686", name: "Livro com Videoaulas: Fontes Chaveadas - Análise e Procedimentos", status: "Vendas ativas", isNew: true },
-            { num: 99, id: "8722752", name: "Livro e Videoaulas: Fontes Chaveadas - Retificador PFC Monofásico", status: "Vendas ativas", isNew: true },
-            { num: 100, id: "8722793", name: "Livro e Videoaulas: Fontes Chaveadas - Topologia Flyback", status: "Vendas ativas", isNew: true },
-            { num: 101, id: "8722823", name: "Livro 1: Eletrônica de Potência - Semicondutores", status: "Vendas ativas", isNew: true },
-            { num: 102, id: "8722849", name: "Livro 2: Eletrônica de Potência - Retificadores", status: "Vendas ativas", isNew: true },
-            { num: 103, id: "8426288", name: "ENTRADA VIP - Diagnóstico de Bancada: Imersão de Reparo de Inversores Híbridos Tp", status: "Vendas ativas" },
-            { num: 104, id: "8586878", name: "ENTRADA VIP - Semana do Reparo em Inversores de Frequência e Soft Start Tp", status: "Vendas ativas" }
-        ];
+          const icon = b.type === "company" ? " 🏢" : levelIcons[state.level];
+          ownedItems.push(`• ${b.name}${icon}`);
+        }
+      }
+    });
 
-        // Dataset Greenn (58 Produtos)
-        const greennProducts = [
-            { num: 1, name: "Especialista em Manutenção em Inversores Solares", valor: "R$ 1.897,00", status: "Vendas ativas" },
-            { num: 2, name: "Manuseio de Osciloscópio", valor: "R$ 197,00", status: "Vendas ativas" },
-            { num: 3, name: "Eletrônica de Potência 1", valor: "R$ 99,70", status: "Vendas ativas" },
-            { num: 4, name: "Especialista em Manutenção em Esteiras de Academia", valor: "R$ 1.497,00", status: "Vendas ativas" },
-            { num: 5, name: "Especialista em Manutenção de Amplificadores de áudio 2.0", valor: "R$ 997,00", status: "Vendas ativas" },
-            { num: 6, name: "Especialista em Manutenção de Fontes Chaveadas 2.0", valor: "R$ 1.697,00", status: "Vendas ativas" },
-            { num: 7, name: "Livro + Videoaulas: Fontes Chaveadas - Análise e Procedimentos", valor: "R$ 697,00", status: "Vendas ativas" },
-            { num: 8, name: "ESPECIALISTA EM REPARO DE EQUIPAMENTOS ODONTO, ESTÉTICOS E HOSPITALARES", valor: "R$ 2.497,00", status: "Vendas ativas" },
-            { num: 9, name: "EMAC - Evolução do Método de Análise de Circuitos - Reparos", valor: "R$ 1.497,00", status: "Vendas ativas" },
-            { num: 10, name: "Especialista em Manutenção em Televisores LED e LCD 2.0", valor: "R$ 1.497,00", status: "Vendas ativas" },
-            { num: 11, name: "Pacote Especialista em Eletrônica Analógica, Digital, Potência e Reparos", valor: "R$ 2.497,00", status: "Vendas ativas" },
-            { num: 12, name: "Vitalício - Especialista Em Manutenção Em Inversores de Frequência", valor: "R$ 1.697,00", status: "Vendas ativas" },
-            { num: 13, name: "ESPECIALISTA EM MANUTENÇÃO DE TECNOLOGIA INVERTER", valor: "R$ 1.187,88", status: "Vendas ativas" },
-            { num: 14, name: "Curso Manutenção, Reparo + Instalação De Ar Condicionado", valor: "R$ 997,00", status: "Vendas ativas" },
-            { num: 15, name: "Conversores DC-DC Não Isolados", valor: "R$ 99,70", status: "Vendas ativas" },
-            { num: 16, name: "Análise DC Avançada", valor: "R$ 697,00", status: "Vendas ativas" },
-            { num: 17, name: "Webinar - EMAC - Evolução do Método de Análise de Circuitos", valor: "R$ 1.497,00", status: "Vendas ativas" },
-            { num: 18, name: "Webinar - Especialista em Manutenção de Amplificadores de Áudio", valor: "R$ 1.197,00", status: "Vendas ativas" },
-            { num: 19, name: "Webinar - Especialista em Manutenção de Fontes Chaveadas", valor: "R$ 1.697,00", status: "Vendas ativas" },
-            { num: 20, name: "WEBINAR - Especialista em Manutenção em Inversores Solares", valor: "R$ 1.897,00", status: "Vendas ativas" },
-            { num: 21, name: "WEBINAR - Especialista em Manutenção em Televisores LED e LCD", valor: "R$ 1.497,00", status: "Vendas ativas" },
-            { num: 22, name: "WEBINAR - Especialista Em Manutenção Em Inversores de Frequência", valor: "R$ 1.497,00", status: "Vendas ativas" },
-            { num: 23, name: "WEBINAR - ESPECIALISTA EM REPARO DE EQUIPAMENTOS ODONTO, ESTÉTICOS E HOSPITALARES", valor: "R$ 2.497,00", status: "Vendas ativas" },
-            { num: 24, name: "WEBINAR - ESPECIALISTA EM MANUTENÇÃO DE TECNOLOGIA INVERTER", valor: "R$ 1.997,00", status: "Vendas ativas" },
-            { num: 25, name: "WEBINAR - Livro + Videoaulas: Fontes Chaveadas - Análise e Procedimentos", valor: "R$ 697,00", status: "Vendas ativas" },
-            { num: 26, name: "Livro + Videoaulas: Fontes Chaveadas - Retificador PFC", valor: "R$ 397,00", status: "Vendas ativas" },
-            { num: 27, name: "WEBINAR - Livro + Videoaulas: Fontes Chaveadas - Retificador PFC", valor: "R$ 397,00", status: "Vendas ativas" },
-            { num: 28, name: "Livro + Videoaulas: Fontes Chaveadas - Topologia Flyback", valor: "R$ 397,00", status: "Vendas ativas" },
-            { num: 29, name: "WEBINAR - Livro + Videoaulas: Fontes Chaveadas - Topologia Flyback", valor: "R$ 397,00", status: "Vendas ativas" },
-            { num: 30, name: "Livro 1: Eletrônica de Potência - Semicondutores", valor: "R$ 397,00", status: "Vendas ativas" },
-            { num: 31, name: "WEBINAR - Livro 1: Eletrônica de Potência - Semicondutores", valor: "R$ 397,00", status: "Vendas ativas" },
-            { num: 32, name: "Livro 2: Eletrônica de Potência - Retificadores", valor: "R$ 397,00", status: "Vendas ativas" },
-            { num: 33, name: "WEBNAR - Livro 2: Eletrônica de Potência - Retificadores", valor: "R$ 397,00", status: "Vendas ativas" },
-            { num: 34, name: "Livro 3: Eletrônica de potência - Conversores CC - CC", valor: "R$ 397,00", status: "Vendas ativas" },
-            { num: 35, name: "Cópia de Livro 3: Eletrônica de potência - Conversores CC - CC", valor: "R$ 397,00", status: "Vendas ativas" },
-            { num: 36, name: "Livro de Exercícios - Análise de Circuitos e Defeitos", valor: "R$ 397,00", status: "Vendas ativas" },
-            { num: 37, name: "WEBINAR - Livro de Exercícios - Análise de Circuitos e Defeitos", valor: "R$ 397,00", status: "Vendas ativas" },
-            { num: 38, name: "Especialista em Manutenção em Eletrônica de Potência", valor: "R$ 1.697,00", status: "Vendas ativas" },
-            { num: 39, name: "Combo de 5 Livros Impressos + Videoaulas", valor: "R$ 797,00", status: "Vendas ativas" },
-            { num: 40, name: "Manutenção em Placas de Lava e Seca", valor: "R$ 997,00", status: "Vendas ativas" },
-            { num: 41, name: "Manutenção em Fontes de Vídeo Games", valor: "R$ 997,00", status: "Vendas ativas" },
-            { num: 42, name: "Módulos de potência CLASS-D e Fontes Automotivas", valor: "R$ 997,00", status: "Vendas ativas" },
-            { num: 43, name: "Especialista em substituição de Engenharia reversa de Placas", valor: "R$ 997,00", status: "Vendas ativas" },
-            { num: 44, name: "Programação de Microcontroladores", valor: "R$ 997,00", status: "Vendas ativas" },
-            { num: 45, name: "Análise de Datasheets", valor: "R$ 697,00", status: "Vendas ativas" },
-            { num: 46, name: "Programação e Leitura De Memorias Flash e EEPROM", valor: "R$ 697,00", status: "Vendas ativas" },
-            { num: 47, name: "TMTD - Técnicas de Manutenção por Testes de Dispositivos", valor: "R$ 697,00", status: "Vendas ativas" },
-            { num: 48, name: "Curso Acelerador de Reparos Eletrônicos", valor: "R$ 697,00", status: "Vendas ativas" },
-            { num: 49, name: "Eletrônica para Iniciante - Analógica", valor: "R$ 397,00", status: "Vendas ativas" },
-            { num: 50, name: "Eletrônica Digital", valor: "R$ 397,00", status: "Em rascunho" },
-            { num: 51, name: "TESTE", valor: "R$ 1.000,00", status: "Vendas ativas" },
-            { num: 52, name: "Pós - Manutenção e Diagnóstico em Inversores Solares", valor: "R$ 3.997,00", status: "Vendas ativas" },
-            { num: 53, name: "Pós - Fontes Chaveadas", valor: "R$ 3.997,00", status: "Vendas ativas" },
-            { num: 54, name: "Pós - Fontes Chaveadas Vitalício", valor: "R$ 997,00", status: "Vendas ativas" },
-            { num: 55, name: "EMAC + FONTES – Especialização em Análise de Defeitos e Reparos", valor: "R$ 1.497,00", status: "Vendas ativas" },
-            { num: 56, name: "ENTRADA EXECUTIVO - Diagnóstico de Bancada: Imersão de Reparo", valor: "R$ 37,00", status: "Vendas ativas" },
-            { num: 57, name: "ENTRADA VIP - Diagnóstico de Bancada: Imersão de Reparo", valor: "R$ 87,00", status: "Vendas ativas" },
-            { num: 58, name: "Apostila de Procedimentos Práticos em Inversor Solar On-Grid", valor: "R$ 19,90", status: "Vendas ativas" }
-        ];
+    const fortuna = p.money + totalBensValue;
 
-        // Dataset TMB (96 Produtos)
-        const tmbProducts = [
-            { num: 1, name: "EMAC + FONTES 2026", valor: "R$ 1.835,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 2, name: "Pós - Fontes Chaveadas Vitalício", valor: "R$ 870,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 3, name: "Pós - Manutenção e Diagnóstico em Inversores Solares", valor: "R$ 3.997,00", status: "Ativos", integracao: "Integrado" },
-            { num: 4, name: "Pós - Fontes Chaveadas", valor: "R$ 3.997,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 5, name: "Manuseio de Osciloscópio", valor: "R$ 397,00", status: "Ativos", integracao: "Integrado" },
-            { num: 6, name: "Eletrônica Digital", valor: "R$ 397,00", status: "Ativos", integracao: "Integrado" },
-            { num: 7, name: "Eletrônica para Iniciantes", valor: "R$ 397,00", status: "Ativos", integracao: "Integrado" },
-            { num: 8, name: "Acelerador de Reparos + Instrumentação", valor: "R$ 697,00", status: "Ativos", integracao: "Integrado" },
-            { num: 9, name: "TMTD Testes de Dispositivos sem Multímetro", valor: "R$ 697,00", status: "Ativos", integracao: "Integrado" },
-            { num: 10, name: "Leitura e Gravação de Memórias", valor: "R$ 697,00", status: "Ativos", integracao: "Integrado" },
-            { num: 11, name: "Análise de Datasheet", valor: "R$ 697,00", status: "Ativos", integracao: "Integrado" },
-            { num: 12, name: "Programação de Microcontroladores", valor: "R$ 997,00", status: "Ativos", integracao: "Integrado" },
-            { num: 13, name: "Manutenção em Módulos Automotivos", valor: "R$ 997,00", status: "Ativos", integracao: "Integrado" },
-            { num: 14, name: "Manutenção em Fontes de Games", valor: "R$ 997,00", status: "Ativos", integracao: "Integrado" },
-            { num: 15, name: "Manutenção em Placas de Lava e Seca", valor: "R$ 997,00", status: "Ativos", integracao: "Integrado" },
-            { num: 16, name: "Eletrônica de Potência", valor: "R$ 1.697,00", status: "Ativos", integracao: "Integrado" },
-            { num: 17, name: "Engenharia Reversa de PCB", valor: "R$ 997,00", status: "Ativos", integracao: "Integrado" },
-            { num: 18, name: "Combo de 5 Livros Impressos + Videoaulas", valor: "R$ 0,00", status: "Em Analise", integracao: "Não integrado" },
-            { num: 19, name: "WEBINAR - Livro de Exercicios - Análise de circuitos e Defeitos", valor: "R$ 797,00", status: "Em Análise", integracao: "Não integrado" },
-            { num: 20, name: "Livro de Exercicios - Análise de circuitos e Defeitos", valor: "R$ 597,00", status: "Ativos", integracao: "Integrado" },
-            { num: 21, name: "WEBINAR - Livro 3: Eletrônica de potência - Conversores CC - CC", valor: "R$ 797,00", status: "Em Análise", integracao: "Não integrado" },
-            { num: 22, name: "Livro 3: Eletrônica de potência - Conversores CC - CC", valor: "R$ 597,00", status: "Ativos", integracao: "Integrado" },
-            { num: 23, name: "WEBINAR - Livro 2: Eletrônica de Potência - Retificadores", valor: "R$ 797,00", status: "Em Análise", integracao: "Não integrado" },
-            { num: 24, name: "Livro 2: Eletrônica de Potência - Retificadores", valor: "R$ 597,00", status: "Ativos", integracao: "Integrado" },
-            { num: 25, name: "WEBINAR - Livro 1: Eletrônica de Potência - Semicondutores", valor: "R$ 797,00", status: "Ativos", integracao: "Integrado" },
-            { num: 26, name: "Livro 1: Eletrônica de Potência - Semicondutores", valor: "R$ 597,00", status: "Ativos", integracao: "Integrado" },
-            { num: 27, name: "WEBINAR - Livro + Videoaulas: Fontes Chaveadas - Retificador PFC Monofásico", valor: "R$ 797,00", status: "Ativos", integracao: "Integrado" },
-            { num: 28, name: "Livro + Videoaulas: Fontes Chaveadas - Retificador PFC Monofásico", valor: "R$ 597,00", status: "Ativos", integracao: "Integrado" },
-            { num: 29, name: "WEBINAR - Livro Fontes Chaveadas - Analise e procedimentos de manutenção em topologia flyback", valor: "R$ 1.097,00", status: "Ativos", integracao: "Integrado" },
-            { num: 30, name: "WEBINAR - ESPECIALISTA EM REPARO DE EQUIPAMENTOS ODONTO, ESTÉTICO E FISIOTERAPEUTICO", valor: "R$ 2.697,00", status: "Ativos", integracao: "Integrado" },
-            { num: 31, name: "WEBINAR - Especialista em Manutenção Industrial: Inversor de Frequência e Soft-Starter", valor: "R$ 1.997,00", status: "Ativos", integracao: "Integrado" },
-            { num: 32, name: "Análise DC Avançada", valor: "R$ 697,00", status: "Ativos", integracao: "Integrado" },
-            { num: 33, name: "Análise e Reparos de Inversores ON-GRID", valor: "R$ 997,00", status: "Ativos", integracao: "Integrado" },
-            { num: 34, name: "ESPECIALISTA EM REPARO DE EQUIPAMENTOS ODONTO, ESTÉTICO E FISIOTERAPEUTICO", valor: "R$ 2.497,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 35, name: "Especialista em Manutenção em Fontes Chaveadas (NOVO)", valor: "R$ 1.997,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 36, name: "Especialista Em Manutenção Em Inversores Solares (NOVO)", valor: "R$ 1.797,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 37, name: "ESPECIALISTA EM MANUTENÇÃO EM ESTEIRAS DE ACADEMIA", valor: "R$ 1.640,80", status: "Ativos", integracao: "Interrompido" },
-            { num: 38, name: "IMERSÃO 3X", valor: "R$ 297,00", status: "Ativos", integracao: "Integrado" },
-            { num: 39, name: "Curso Acelerador de Reparos em Ar inverter - DOWSELL", valor: "R$ 770,60", status: "Ativos", integracao: "Integrado" },
-            { num: 40, name: "Acelerador de Faturamento com Ar Inverter (Instalação)", valor: "R$ 1.737,50", status: "Ativos", integracao: "Integrado" },
-            { num: 41, name: "EXPERT EM MANUTENÇÃO DE FONTES CHAVEADAS", valor: "R$ 797,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 42, name: "teste", valor: "R$ 0,00", status: "Reprovado", integracao: "Não integrado" },
-            { num: 43, name: "MENTORIA - Programação de Aceleração de Resultados", valor: "R$ 10.200,00", status: "Ativos", integracao: "Integrado" },
-            { num: 44, name: "INSTALAÇÃO DE AR CONDICIONADO SPLIT", valor: "R$ 1.697,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 45, name: "COMBO TODOS ESPECIALISTAS", valor: "R$ 5.000,00", status: "Reprovado", integracao: "Não integrado" },
-            { num: 46, name: "COMBO CURSOS - Low ticket", valor: "R$ 997,00", status: "Ativos", integracao: "Integrado" },
-            { num: 47, name: "TECNOLOGIAS INVERTER - LAVA E SECA", valor: "R$ 1.200,00", status: "Ativos", integracao: "Integrado" },
-            { num: 48, name: "TECNOLOGIAS INVERTER - GELADEIRAS", valor: "R$ 1.200,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 49, name: "TECNOLOGIAS INVERTER - AR INVERTER", valor: "R$ 1.200,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 50, name: "INVERSOR DE FREQUÊNCIA - SOFT START", valor: "R$ 1.197,00", status: "Reprovado", integracao: "Integrado" },
-            { num: 51, name: "Inteligência Artificial na Manutenção Eletrônica", valor: "R$ 1.197,00", status: "Reprovado", integracao: "Integrado" },
-            { num: 52, name: "3 Livros Eletrônica de Potência", valor: "R$ 797,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 53, name: "TMTD + Imersão", valor: "R$ 1.897,00", status: "Ativos", integracao: "Integrado" },
-            { num: 54, name: "produto teste", valor: "R$ 1.000,00", status: "Expirado", integracao: "Não integrado" },
-            { num: 55, name: "Técnicas Avançadas de Testes de Componentes - Novo TMTD", valor: "R$ 1.297,00", status: "Ativos", integracao: "Integrado" },
-            { num: 56, name: "WEBINAR - Especialista em Manutenção em Equipamento com Tecnologias Inverter", valor: "R$ 2.614,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 57, name: "Especialista em Eletrônica de Potência.", valor: "R$ 1.497,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 58, name: "WEBINAR - Especialista em Manutenção de Inversores Solares.", valor: "R$ 1.497,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 59, name: "Webinar - Especialista em Manutenção de Fontes Chaveadas 2.0", valor: "R$ 1.297,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 60, name: "Especialista em Manutenção de Amplificadores de Áudio 2.0", valor: "R$ 1.697,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 61, name: "Especialista em Manutenção de Televisores LED e LCD + Amplificadores, Nobreaks e Microondas", valor: "R$ 1.297,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 62, name: "WEBINAR - Especialista em Manutenção em Televisores LED e LCD 2.0", valor: "R$ 0,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 63, name: "Especialista em Manutenção de Mini System", valor: "R$ 997,00", status: "Ativos", integracao: "Integrado" },
-            { num: 64, name: "Manutenção em Máquinas Inversoras de Solda", valor: "R$ 697,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 65, name: "Especialista em Manutenção de Fontes Chaveadas 1.0 + 2.0", valor: "R$ 1.297,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 66, name: "Imersão em técnicas de análise de defeitos", valor: "R$ 1.497,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 67, name: "Técnicas de Manutenção em Fontes de Televisores(TV) LED E LCD", valor: "R$ 697,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 68, name: "Eletrônica Inicial", valor: "R$ 497,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 69, name: "ESPECIALISTA EM ELETRÔNICA DE POTÊNCIA", valor: "R$ 997,00", status: "Ativos", integracao: "Integrado" },
-            { num: 70, name: "livros eletronica de potencia", valor: "R$ 737,00", status: "Ativos", integracao: "Integrado" },
-            { num: 71, name: "Combo: Fontes Chaveadas Topologia + Retificador PFC Monofásico", valor: "R$ 597,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 72, name: "EMAC - Evcolução do Método de Analise de Circuitos 1.0", valor: "R$ 1.297,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 73, name: "EMAC - Especialista em Manutenção em Placas Eletrônicas", valor: "R$ 1.697,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 74, name: "Especialista em Manutenção de Inversores Solares + Livro: Fontes Chaveadas Topologia + Livro 1: Eletrônica de Potência - Semicondutores", valor: "R$ 1.861,00", status: "Ativos", integracao: "Integrado" },
-            { num: 75, name: "Técnicas de Manutenção em Nobreaks", valor: "R$ 597,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 76, name: "Curso Avançado Programação e Leitura De Memorias Flash e EEPROM", valor: "R$ 997,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 77, name: "ESPECIALISTA EM MANUTENÇÃO DE MAQUINAS LAVA E SECA - ELETROMECÂNICA E ELETRÔNICA", valor: "R$ 1.497,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 78, name: "Manutenção em Fontes de Video Games + Eletronica para Iniciantes", valor: "R$ 597,00", status: "Ativos", integracao: "Integrado" },
-            { num: 79, name: "Manutenção de Placas de Ar Inverter + Eletronica para Iniciantes", valor: "R$ 597,00", status: "Ativos", integracao: "Integrado" },
-            { num: 80, name: "Especialista em Manutenção de Placas de Ar Inverter", valor: "R$ 597,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 81, name: "Especialista em Manutenção de Fontes Chaveadas 2.0", valor: "R$ 2.497,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 82, name: "Livro Fontes Chaveadas - Analise e procedimentos de manutenção em topologia flyback", valor: "R$ 897,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 83, name: "Especialista em Manutenção de Televisores LED e LCD 2.0", valor: "R$ 2.497,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 84, name: "Tecnologias Inverter 2.0", valor: "R$ 2.497,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 85, name: "Especialista em Manutenção de Inversores Solares", valor: "R$ 2.497,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 86, name: "Tecnologias Inverter", valor: "R$ 1.297,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 87, name: "Webinar - Especialista em Manutenção de Amplificadores de áudio 2.0", valor: "R$ 0,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 88, name: "Especialista em Manutenção Industrial: Inversor de Frequência e Soft-Starter", valor: "R$ 0,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 89, name: "ESPECIALISTA EM MANUTENÇÃO DE AMPLIFICADORES DE ÁUDIO - PRATA", valor: "R$ 0,00", status: "Ativos", integracao: "Integrado" },
-            { num: 90, name: "ESPECIALISTA EM MANUTENÇÃO DE TELEVISORES - BRONZE", valor: "R$ 697,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 91, name: "ESPECIALISTA EM MANUTENÇÃO DE FONTES CHAVEADAS", valor: "R$ 997,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 92, name: "Webinar - EMAC - Evolução do Metodo de Análise de Circuitos - Reparador de Placas", valor: "R$ 1.697,00", status: "Ativos", integracao: "Interrompido" },
-            { num: 93, name: "Especialista em Manutenção em Tecnologias Inverter 2.0", valor: "ID: 38980", status: "Ativos", integracao: "Integrado" },
-            { num: 94, name: "Pós - Manutenção e Diagnóstico em Inversores Solares", valor: "ID: 38984", status: "Ativos", integracao: "Integrado" },
-            { num: 95, name: "Pós - Fontes Chaveadas Vitalício (Novo)", valor: "ID: 38981", status: "Ativos", integracao: "Integrado" },
-            { num: 96, name: "Pós - Fontes Chaveadas Acesso 01 ano (Novo)", valor: "ID: 38985", status: "Ativos", integracao: "Integrado" }
-        ];
+    let assetsHTML = "";
+    if (ownedItems.length > 0) {
+      assetsHTML += `<div style="font-weight:bold; margin-bottom:2px;">Bens (${ownedItems.length}):</div>` + ownedItems.join('<br>');
+    } else {
+      assetsHTML += `<div style="color:#888;">Nenhum imóvel comprado.</div>`;
+    }
 
-        let currentPlatform = 'hotmart'; 
-        let currentIndex = 0;
-        let hideValidated = false;
+    if (p.cards.length > 0) {
+      assetsHTML += `<div style="font-weight:bold; margin-top:4px; color:#1565c0;">Cartas (${p.cards.length}):</div>` + p.cards.map(c => `• ${c.special === 'habeas' ? 'Habeas Corpus' : 'Compra Livre'}`).join('<br>');
+    }
+
+    summary.innerHTML += `
+      <div class="player-card ${active} ${jailClass}">
+        <div class="player-header">
+          <span class="color-dot" style="background:${p.color}"></span>
+          <span>${p.name} ${p.inJail ? '🔒 (PRESO)' : ''}</span>
+        </div>
+        <div class="financial-details">
+          <div class="financial-row"><span>💵 Dinheiro:</span> <strong>$ ${p.money}</strong></div>
+          <div class="financial-row"><span>🏠 Bens:</span> <strong>$ ${totalBensValue}</strong></div>
+          <div class="financial-row fortuna"><span>🏆 Fortuna:</span> <strong>$ ${fortuna}</strong></div>
+        </div>
+        <div style="font-size:0.75rem; color:#666; margin-top:4px;">Posição: Casa ${p.position}</div>
+        <div class="player-assets">${assetsHTML}</div>
+      </div>
+    `;
+  });
+
+  const cp = players[currentPlayerIdx];
+  document.getElementById('current-player-name').innerText = cp.name;
+  document.getElementById('current-player-name').style.color = cp.color;
+  document.getElementById('current-player-pos').innerText = `Casa ${cp.position} - ${BOARD[cp.position - 1].name}`;
+
+  if (!turnInProgress) {
+    resetDiceSelection();
+  }
+}
+
+function selectDice(diceNum, val) {
+  if (turnInProgress) return;
+
+  if (diceNum === 1) dice1 = val;
+  if (diceNum === 2) dice2 = val;
+
+  document.querySelectorAll(`#dice${diceNum}-row .dice-btn`).forEach((b, i) => {
+    b.classList.toggle('selected', (i + 1) === val);
+  });
+
+  document.getElementById('btn-roll').disabled = !(dice1 > 0 && dice2 > 0);
+}
+
+function setDiceButtonsDisabled(disabled) {
+  document.querySelectorAll('.dice-btn').forEach(b => b.disabled = disabled);
+}
+
+function resetDiceSelection() {
+  dice1 = 0; dice2 = 0;
+  document.querySelectorAll('.dice-btn').forEach(b => {
+    b.classList.remove('selected');
+    b.disabled = false;
+  });
+  document.getElementById('btn-roll').disabled = true;
+  
+  const actionBox = document.getElementById('action-area');
+  actionBox.classList.add('hidden');
+  actionBox.classList.remove('jail-alert');
+}
+
+function processTurn() {
+  if (turnInProgress) return;
+  
+  turnInProgress = true;
+  setDiceButtonsDisabled(true);
+  document.getElementById('btn-roll').disabled = true;
+
+  const p = players[currentPlayerIdx];
+  const sum = dice1 + dice2;
+  const isDouble = (dice1 === dice2);
+
+  log(`${p.name} tirou ${dice1} + ${dice2} = ${sum} nos dados.`);
+
+  if (p.inJail) {
+    if (isDouble) {
+      p.inJail = false; p.jailTurns = 0;
+      log(`🎉 ${p.name} tirou uma dupla e saiu da Detenção!`);
+    } else {
+      p.jailTurns++;
+      if (p.jailTurns >= 3) {
+        p.money -= 50;
+        p.inJail = false; p.jailTurns = 0;
+        log(`👮 ${p.name} cumpriu 3 rodadas na Detenção e pagou $ 50 de fiança.`);
+      } else {
+        log(`🔒 ${p.name} continua na Detenção (Tentativa ${p.jailTurns}/3).`);
+        displayJailAlert(p, `Você continua na Detenção! (Tentativa ${p.jailTurns}/3 de tirar dados iguais)`);
+        return;
+      }
+    }
+  }
+
+  if (isDouble && !p.inJail) {
+    doubleCount++;
+    if (doubleCount === 3) {
+      sendToJail(p, "Tirou 3 duplas seguidas nos dados.");
+      return;
+    }
+  } else {
+    doubleCount = 0;
+  }
+
+  let newPos = p.position + sum;
+  if (newPos > 36) {
+    newPos = newPos - 36;
+    p.money += 200;
+    log(`💰 ${p.name} passou pelo INÍCIO e recebeu seu salário de $ 200!`);
+  }
+  p.position = newPos;
+
+  handleHouseAction(p, sum, isDouble);
+}
+
+function displayJailAlert(p, reason) {
+  const actionBox = document.getElementById('action-area');
+  const actionTitle = document.getElementById('action-title');
+  const actionSummary = document.getElementById('action-summary');
+  const actionDesc = document.getElementById('action-desc');
+  const actionBtns = document.getElementById('action-buttons');
+
+  actionBox.classList.remove('hidden');
+  actionBox.classList.add('jail-alert');
+  
+  actionTitle.innerText = `🚨 DETENÇÃO!`;
+  actionSummary.innerHTML = `<div class="jail-banner">⚠️ ATENÇÃO: ${p.name.toUpperCase()} FOI PARA A DETENÇÃO!</div>`;
+  actionDesc.innerHTML = `<strong>Motivo:</strong> ${reason}<br>Você só poderá sair se tirar uma dupla nos dados em turnos futuros, pagar a fiança ou usar a carta Habeas Corpus.`;
+  actionBtns.innerHTML = `<button class="btn btn-danger" onclick="finishAction(false)">Entendido / Encerrar Turno</button>`;
+  
+  updateUI();
+}
+
+function handleHouseAction(p, diceSum, isDouble) {
+  const house = BOARD[p.position - 1];
+  const actionBox = document.getElementById('action-area');
+  const actionTitle = document.getElementById('action-title');
+  const actionSummary = document.getElementById('action-summary');
+  const actionDesc = document.getElementById('action-desc');
+  const actionBtns = document.getElementById('action-buttons');
+
+  actionBox.classList.remove('hidden');
+  actionBox.classList.remove('jail-alert');
+  actionBtns.innerHTML = '';
+  actionTitle.innerText = `Casa ${house.id}: ${house.name}`;
+
+  let doubleNotice = "";
+  if (isDouble) {
+    doubleNotice = `<div style="background:#e8f5e9; color:#2e7d32; border:1px solid #a5d6a7; padding:6px 10px; border-radius:4px; margin-bottom:8px; font-weight:bold;">` +
+      `🎲 Você tirou números iguais nos dados (${dice1} e ${dice2})! Ao finalizar esta casa, você jogará novamente (${doubleCount}/3).` +
+      `</div>`;
+  }
+
+  // 1. PROPRIEDADES (TERRENOS DE COR)
+  if (house.type === "property") {
+    const state = propertiesState[house.propId];
+    const details = PROPERTY_DETAILS[house.propId];
+
+    if (state.ownerId === null) {
+      const totalPrice = house.price + details.buildCost;
+      const canBuyProp = p.money >= house.price;
+      const canBuyBoth = p.money >= totalPrice;
+
+      actionSummary.innerHTML = doubleNotice + `<strong>📋 Resumo das opções de ${p.name}:</strong><br>` +
+        `• <strong>Pode fazer:</strong> ${canBuyProp ? 'Comprar o terreno por $ ' + house.price : 'Saldo insuficiente'}${canBuyBoth ? ' OU Comprar + Construir por $ ' + totalPrice : ''}, ou passar a vez sem custo.<br>` +
+        `• <strong>Não pode fazer:</strong> Construir sem antes adquirir a propriedade.`;
+
+      actionDesc.innerHTML = `Propriedade sem dono!<br>• Preço do terreno: <strong>$ ${house.price}</strong><br>• Custo da casa: <strong>$ ${details.buildCost}</strong> (Total: $ ${totalPrice})`;
+      
+      let buttonsHTML = `
+        <button class="btn btn-success" onclick="buyPropertyOnly(${p.id}, ${house.propId}, ${house.price}, ${isDouble})">Apenas Comprar Terreno ($ ${house.price})</button>
+        <button class="btn btn-accent" onclick="buyAndBuildProperty(${p.id}, ${house.propId}, ${house.price}, ${details.buildCost}, ${isDouble})">Comprar + Construir Casa ($ ${totalPrice})</button>
+        <button class="btn btn-secondary" onclick="finishAction(${isDouble})">Passar a vez</button>
+      `;
+      actionBtns.innerHTML = buttonsHTML;
+
+    } else if (state.ownerId === p.id) {
+      const levelNames = ["Sem construções", "1 Casa", "Hotel", "Shopping"];
+      const nextLevelNames = ["1 Casa", "Hotel", "Shopping"];
+      
+      let htmlDesc = `Você é o proprietário deste imóvel.<br>• Estágio Atual: <strong>${levelNames[state.level]}</strong>.`;
+      let buttonsHTML = "";
+
+      if (state.level < 3) {
+        const nextStage = nextLevelNames[state.level];
+        const cost = details.buildCost;
+        const canBuild = p.money >= cost;
+
+        actionSummary.innerHTML = doubleNotice + `<strong>📋 Resumo das opções de ${p.name}:</strong><br>` +
+          `• <strong>Pode fazer:</strong> ${canBuild ? 'Evoluir o imóvel para ' + nextStage + ' por $ ' + cost : 'Saldo insuficiente para evoluir no momento'} ou continuar o turno sem custos.<br>` +
+          `• <strong>Não pode fazer:</strong> Pagar aluguel para si mesmo ou pular direto para estágios futuros.`;
+
+        htmlDesc += `<br>• Próximo Estágio: <strong>Construir ${nextStage}</strong> (Custo: <strong>$ ${cost}</strong>).`;
+        buttonsHTML += `<button class="btn btn-accent" onclick="upgradeProperty(${p.id}, ${house.propId}, ${cost}, ${isDouble})">Comprar e Construir ${nextStage} ($ ${cost})</button> `;
+      } else {
+        actionSummary.innerHTML = doubleNotice + `<strong>📋 Resumo das opções de ${p.name}:</strong><br>` +
+          `• <strong>Pode fazer:</strong> Apenas continuar a jogada (imóvel já atingiu o nível máximo).<br>` +
+          `• <strong>Não pode fazer:</strong> Construir novos edifícios neste terreno.`;
+        htmlDesc += `<br>✨ <strong>Propriedade no estágio máximo (Shopping)!</strong>`;
+      }
+
+      buttonsHTML += `<button class="btn btn-secondary" onclick="finishAction(${isDouble})">Continuar</button>`;
+      actionDesc.innerHTML = htmlDesc;
+      actionBtns.innerHTML = buttonsHTML;
+
+    } else {
+      const owner = players.find(x => x.id === state.ownerId);
+      let rent = details.rent;
+      if (state.level === 1) rent = details.c1;
+      if (state.level === 2) rent = details.hotel;
+      if (state.level === 3) rent = details.shop;
+
+      actionSummary.innerHTML = doubleNotice + `<strong>📋 Resumo das obrigações de ${p.name}:</strong><br>` +
+        `• <strong>Pode fazer:</strong> Pagar obrigatoriamente o aluguel de $ ${rent} ao proprietário ${owner.name}.<br>` +
+        `• <strong>Não pode fazer:</strong> Comprar ou construir nesta propriedade pertencente a outro jogador.`;
+
+      actionDesc.innerHTML = `Pertence a <strong>${owner.name}</strong>.<br>Nível da propriedade: <strong>${['Sem nada','1 Casa','Hotel','Shopping'][state.level]}</strong><br>Aluguel devido: <strong>$ ${rent}</strong>.`;
+      actionBtns.innerHTML = `<button class="btn btn-danger" onclick="payRent(${p.id}, ${owner.id}, ${rent}, ${isDouble})">Pagar Aluguel ($ ${rent})</button>`;
+    }
+  }
+  // 2. EMPRESAS (COMPANHIAS)
+  else if (house.type === "company") {
+    const state = propertiesState[house.propId];
+    if (state.ownerId === null) {
+      const canBuy = p.money >= house.price;
+      actionSummary.innerHTML = doubleNotice + `<strong>📋 Resumo das opções de ${p.name}:</strong><br>` +
+        `• <strong>Pode fazer:</strong> ${canBuy ? 'Comprar a empresa por $ ' + house.price : 'Saldo insuficiente para comprar'} ou passar a vez sem custos.<br>` +
+        `• <strong>Não pode fazer:</strong> Construir imóveis (Empresas não aceitam construções).`;
+
+      actionDesc.innerHTML = `Empresa sem dono! Preço de compra: <strong>$ ${house.price}</strong>.`;
+      actionBtns.innerHTML = `
+        <button class="btn btn-success" onclick="buyPropertyOnly(${p.id}, ${house.propId}, ${house.price}, ${isDouble})">Comprar Empresa ($ ${house.price})</button>
+        <button class="btn btn-secondary" onclick="finishAction(${isDouble})">Passar a vez</button>
+      `;
+    } else if (state.ownerId === p.id) {
+      actionSummary.innerHTML = doubleNotice + `<strong>📋 Resumo das opções de ${p.name}:</strong><br>` +
+        `• <strong>Pode fazer:</strong> Continuar o turno sem custo.<br>` +
+        `• <strong>Não pode fazer:</strong> Construir imóveis nesta empresa.`;
+
+      actionDesc.innerHTML = `Você é o dono desta empresa.`;
+      actionBtns.innerHTML = `<button class="btn btn-secondary" onclick="finishAction(${isDouble})">Continuar</button>`;
+    } else {
+      const owner = players.find(x => x.id === state.ownerId);
+      const ownerCompaniesCount = Object.keys(propertiesState).filter(k => {
+        const b = BOARD.find(x => x.propId == k);
+        return b && b.type === 'company' && propertiesState[k].ownerId === owner.id;
+      }).length;
+
+      let multiplier = house.mult;
+      if (ownerCompaniesCount === 6) multiplier *= 2;
+
+      const fee = diceSum * multiplier;
+
+      actionSummary.innerHTML = doubleNotice + `<strong>📋 Resumo das obrigações de ${p.name}:</strong><br>` +
+        `• <strong>Pode fazer:</strong> Pagar a taxa de serviços ($ ${fee}) para ${owner.name}.<br>` +
+        `• <strong>Não pode fazer:</strong> Comprar a empresa de outro jogador nesta casa.`;
+
+      actionDesc.innerHTML = `Pertence a <strong>${owner.name}</strong>. Taxa (${diceSum} nos dados x $ ${multiplier}): <strong>$ ${fee}</strong>.`;
+      actionBtns.innerHTML = `<button class="btn btn-danger" onclick="payRent(${p.id}, ${owner.id}, ${fee}, ${isDouble})">Pagar Taxa ($ ${fee})</button>`;
+    }
+  }
+  // 3. CARTAS DE SORTE OU REVÉS
+  else if (house.type === "card") {
+    const card = DECK_CARDS[Math.floor(Math.random() * DECK_CARDS.length)];
+    actionSummary.innerHTML = doubleNotice + `<strong>📋 Resumo da ação de ${p.name}:</strong><br>` +
+      `• <strong>Pode fazer:</strong> Aplicar o efeito sorte/revés sorteado pela carta.<br>` +
+      `• <strong>Não pode fazer:</strong> Recusar o efeito da carta sorteada.`;
+
+    actionDesc.innerHTML = `<strong>Carta Tirada:</strong> ${card.desc}`;
+    actionBtns.innerHTML = `<button class="btn btn-success" onclick="applyCardEffect(${card.id}, ${diceSum}, ${isDouble})">Aplicar Efeito</button>`;
+  }
+  // 4. CAMBURÃO / DETENÇÃO
+  else if (house.type === "go_jail") {
+    sendToJail(p, "Caiu na casa Camburão / Vá para a Detenção.");
+  }
+  // 5. CONSTRUTORA
+  else if (house.type === "builder") {
+    const userProperties = getPlayerProperties(p.id);
+
+    if (userProperties.length === 0) {
+      actionSummary.innerHTML = doubleNotice + `<strong>📋 Resumo das opções de ${p.name}:</strong><br>` +
+        `• <strong>Pode fazer:</strong> Apenas continuar a jogada.<br>` +
+        `• <strong>Não pode fazer:</strong> <span style="color:#c62828; font-weight:bold;">Construir imóveis (você não possui nenhuma propriedade de cor).</span>`;
+
+      actionDesc.innerHTML = `🏗️ <strong>Construtora:</strong> Você caiu na Construtora, mas <strong>ainda não possui nenhuma propriedade</strong> para evoluir construções!`;
+      actionBtns.innerHTML = `<button class="btn btn-secondary" onclick="finishAction(${isDouble})">Continuar</button>`;
+    } else {
+      actionSummary.innerHTML = doubleNotice + `<strong>📋 Resumo das opções de ${p.name}:</strong><br>` +
+        `• <strong>Pode fazer:</strong> Selecionar uma das suas propriedades de cor para construir 1 Casa, Hotel ou Shopping (pago) ou pular a ação.<br>` +
+        `• <strong>Não pode fazer:</strong> Construir em empresas ou em propriedades de adversários.`;
+
+      actionDesc.innerHTML = `🏗️ <strong>Construtora:</strong> Você ganhou o direito de construir um imóvel em uma das suas propriedades!`;
+      actionBtns.innerHTML = `
+        <button class="btn btn-success" onclick="openBuildModal()">Construir Agora</button>
+        <button class="btn btn-secondary" onclick="finishAction(${isDouble})">Pular</button>
+      `;
+    }
+  }
+  // 6. COMPRA LIVRE
+  else if (house.type === "free_buy") {
+    actionSummary.innerHTML = doubleNotice + `<strong>📋 Resumo das opções de ${p.name}:</strong><br>` +
+      `• <strong>Pode fazer:</strong> Comprar uma propriedade de cor de outro jogador que ainda não tenha construções.<br>` +
+      `• <strong>Não pode fazer:</strong> Comprar imóveis que já possuam Casas, Hotéis ou Shoppings.`;
+
+    actionDesc.innerHTML = `🛒 <strong>Compra Livre:</strong> Escolha uma propriedade sem construções de outro jogador para comprar!`;
+    actionBtns.innerHTML = `
+      <button class="btn btn-success" onclick="openFreeBuyModal()">Escolher Propriedade</button>
+      <button class="btn btn-secondary" onclick="finishAction(${isDouble})">Não Comprar</button>
+    `;
+  }
+  // CASAS NEUTRAS
+  else {
+    actionSummary.innerHTML = doubleNotice + `<strong>📋 Resumo das opções de ${p.name}:</strong><br>` +
+      `• <strong>Pode fazer:</strong> Descansar e continuar a jogada.<br>` +
+      `• <strong>Não pode fazer:</strong> Realizar transações obrigatórias nesta casa.`;
+
+    actionDesc.innerHTML = `Aproveite o descanso nesta casa!`;
+    actionBtns.innerHTML = `<button class="btn btn-secondary" onclick="finishAction(${isDouble})">Continuar</button>`;
+  }
+}
+
+function buyPropertyOnly(playerId, propId, price, isDouble) {
+  const p = players.find(x => x.id === playerId);
+  if (p.money >= price) {
+    p.money -= price;
+    propertiesState[propId].ownerId = p.id;
+    log(`🛒 ${p.name} comprou ${BOARD.find(b => b.propId === propId).name} por $ ${price}.`);
+  } else {
+    alert("Saldo insuficiente para comprar!");
+  }
+  finishAction(isDouble);
+}
+
+function buyAndBuildProperty(playerId, propId, propPrice, buildCost, isDouble) {
+  const p = players.find(x => x.id === playerId);
+  const totalPrice = propPrice + buildCost;
+
+  if (p.money >= totalPrice) {
+    p.money -= totalPrice;
+    propertiesState[propId].ownerId = p.id;
+    propertiesState[propId].level = 1;
+    log(`🏗️ ${p.name} comprou ${BOARD.find(b => b.propId === propId).name} ($ ${propPrice}) e construiu 1 Casa ($ ${buildCost})! Total: $ ${totalPrice}.`);
+  } else {
+    alert("Saldo insuficiente para comprar e construir!");
+  }
+  finishAction(isDouble);
+}
+
+function upgradeProperty(playerId, propId, cost, isDouble) {
+  const p = players.find(x => x.id === playerId);
+  if (p.money >= cost) {
+    p.money -= cost;
+    propertiesState[propId].level++;
+    const nextLevelNames = ["1 Casa", "Hotel", "Shopping"];
+    log(`🏗️ ${p.name} evoluiu ${BOARD.find(b => b.propId === propId).name} para ${nextLevelNames[propertiesState[propId].level - 1]} por $ ${cost}.`);
+  } else {
+    alert("Saldo insuficiente para evoluir a construção!");
+  }
+  finishAction(isDouble);
+}
+
+function payRent(fromId, toId, amount, isDouble) {
+  const from = players.find(x => x.id === fromId);
+  const to = players.find(x => x.id === toId);
+
+  from.money -= amount;
+  to.money += amount;
+  log(`💸 ${from.name} pagou $ ${amount} de aluguel para ${to.name}.`);
+
+  finishAction(isDouble);
+}
+
+function applyCardEffect(cardId, diceSum, isDouble) {
+  const p = players[currentPlayerIdx];
+  const card = DECK_CARDS.find(c => c.id === cardId);
+
+  if (card.val) {
+    p.money += card.val;
+    log(`🃏 ${p.name} tirou Sorte/Revés: ${card.desc}`);
+    finishAction(isDouble);
+  } else if (card.action === "wedding") {
+    players.forEach(other => {
+      if (other.id !== p.id) {
+        other.money -= 50;
+        p.money += 50;
+      }
+    });
+    log(`💒 ${p.name} casou-se e recebeu $ 50 de cada jogador!`);
+    finishAction(isDouble);
+  } else if (card.special === "habeas" || card.special === "free_buy_card") {
+    p.cards.push(card);
+    log(`🃏 ${p.name} guardou a carta: "${card.desc}"`);
+    finishAction(isDouble);
+  } else if (card.special === "jail") {
+    sendToJail(p, "Carta Sorte ou Revés (Camburão).");
+  } else if (card.special === "go_start") {
+    p.position = 1;
+    p.money += 200;
+    log(`🚀 ${p.name} foi levado direto para o Início e ganhou $ 200!`);
+    finishAction(isDouble);
+  } else if (card.special === "even_odd") {
+    if (diceSum % 2 === 0) {
+      p.money += 100;
+      log(`🎲 Soma dos dados (${diceSum}) é PAR: ${p.name} ganhou $ 100!`);
+    } else {
+      p.money -= 100;
+      log(`🎲 Soma dos dados (${diceSum}) é ÍMPAR: ${p.name} pagou $ 100!`);
+    }
+    finishAction(isDouble);
+  } else if (card.special === "roll_again") {
+    log(`🎲 Carta Especial: ${p.name} ganhou o direito de JOGAR OS DADOS NOVAMENTE!`);
+    turnInProgress = false;
+    updateUI();
+  }
+}
+
+function sendToJail(player, reason) {
+  player.position = 10;
+  player.inJail = true;
+  player.jailTurns = 0;
+  doubleCount = 0;
+  log(`🚨 ${player.name} foi enviado para a Detenção! Motivo: ${reason}`);
+  displayJailAlert(player, reason);
+}
+
+function finishAction(isDouble = false) {
+  turnInProgress = false;
+  updateUI();
+  
+  if (isDouble && doubleCount > 0 && !players[currentPlayerIdx].inJail) {
+    log(`🎲 ${players[currentPlayerIdx].name} tirou uma dupla e joga novamente!`);
+  } else {
+    nextTurn();
+  }
+}
+
+function nextTurn() {
+  doubleCount = 0;
+  currentPlayerIdx = (currentPlayerIdx + 1) % players.length;
+  updateUI();
+}
+
+function log(msg) {
+  const logs = document.getElementById('game-logs');
+  const div = document.createElement('div');
+  div.className = 'log-item';
+  div.innerText = `[${new Date().toLocaleTimeString()}] ${msg}`;
+  logs.prepend(div);
+}
+
+function openFreeBuyModal() {
+  const p = players[currentPlayerIdx];
+  let availableProps = [];
+
+  Object.keys(propertiesState).forEach(propId => {
+    const state = propertiesState[propId];
+    if (state.ownerId !== null && state.ownerId !== p.id && state.level === 0) {
+      const b = BOARD.find(x => x.propId == propId);
+      const owner = players.find(x => x.id === state.ownerId);
+      if (b && owner) {
+        availableProps.push({ propId, name: b.name, price: b.price, owner });
+      }
+    }
+  });
+
+  if (availableProps.length === 0) {
+    alert("Não há propriedades elegíveis para Compra Livre! (Propriedades de adversários sem construções).");
+  } else {
+    let msg = "PROPRIEDADES DISPONÍVEIS PARA COMPRA LIVRE:\n";
+    availableProps.forEach((ap, idx) => {
+      msg += `${idx + 1}. ${ap.name} (Dono atual: ${ap.owner.name} | Valor: $ ${ap.price})\n`;
+    });
+    
+    const choice = prompt(msg + "\nDigite o número correspondente à propriedade que deseja comprar:");
+    if (choice && availableProps[choice - 1]) {
+      const selectedProp = availableProps[choice - 1];
+      if (p.money >= selectedProp.price) {
+        p.money -= selectedProp.price;
+        selectedProp.owner.money += selectedProp.price;
+        propertiesState[selectedProp.propId].ownerId = p.id;
         
-        let coprodutores = [{ id: 'joice', name: 'Joice' }];
-        let activeCoprodutorId = 'joice';
-
-        const validatedHotmart = new Set();
-        const validatedGreenn = new Set();
-        const validatedTmb = new Set();
-
-        let selectAllClicks = 0;
-        let selectAllTimer = null;
-        let unselectAllClicks = 0;
-        let unselectAllTimer = null;
-
-        function loadCoprodutoresList() {
-            try {
-                const saved = localStorage.getItem('validador_coprodutores_list');
-                if (saved) {
-                    const parsed = JSON.parse(saved);
-                    if (Array.isArray(parsed) && parsed.length > 0) {
-                        coprodutores = parsed;
-                    }
-                }
-            } catch (e) {
-                console.warn("Erro ao carregar lista de coprodutores:", e);
-            }
-            renderCoprodutorSelect();
+        const cardIdx = p.cards.findIndex(c => c.special === "free_buy_card");
+        if (cardIdx !== -1) {
+          p.cards.splice(cardIdx, 1);
         }
 
-        function saveCoprodutoresList() {
-            try {
-                localStorage.setItem('validador_coprodutores_list', JSON.stringify(coprodutores));
-            } catch (e) {
-                console.warn("Erro ao salvar lista de coprodutores:", e);
-            }
+        log(`🛒 COMPRA LIVRE: ${p.name} comprou ${selectedProp.name} do jogador ${selectedProp.owner.name} por $ ${selectedProp.price}!`);
+        updateUI();
+      } else {
+        alert("Saldo insuficiente para realizar a Compra Livre!");
+      }
+    }
+  }
+}
+
+function openBuildModal() {
+  const p = players[currentPlayerIdx];
+  let availableProps = [];
+
+  Object.keys(propertiesState).forEach(propId => {
+    const state = propertiesState[propId];
+    if (state.ownerId === p.id && state.level < 3) {
+      const b = BOARD.find(x => x.propId == propId);
+      if (b && b.type === "property") {
+        availableProps.push({ propId, name: b.name, level: state.level });
+      }
+    }
+  });
+
+  if (availableProps.length === 0) {
+    alert("Você não possui propriedades disponíveis para evoluir a construção (ou todas já são Shopping)!");
+  } else {
+    let msg = "Escolha a propriedade para evoluir a construção:\n";
+    availableProps.forEach((ap, idx) => {
+      const details = PROPERTY_DETAILS[ap.propId];
+      const levelNames = ["Sem casa", "1 Casa", "Hotel"];
+      const nextLevelNames = ["1 Casa", "Hotel", "Shopping"];
+      msg += `${idx + 1}. ${ap.name} (Atual: ${levelNames[ap.level]} -> Próximo: ${nextLevelNames[ap.level]} | Custo: $ ${details.buildCost})\n`;
+    });
+    
+    const choice = prompt(msg + "\nDigite o número correspondente:");
+    if (choice && availableProps[choice - 1]) {
+      const selectedProp = availableProps[choice - 1];
+      const details = PROPERTY_DETAILS[selectedProp.propId];
+      if (p.money >= details.buildCost) {
+        p.money -= details.buildCost;
+        propertiesState[selectedProp.propId].level++;
+        const nextLevelNames = ["1 Casa", "Hotel", "Shopping"];
+        log(`🏗️ ${p.name} construiu ${nextLevelNames[propertiesState[selectedProp.propId].level - 1]} em ${selectedProp.name} por $ ${details.buildCost}.`);
+        updateUI();
+      } else {
+        alert("Saldo insuficiente!");
+      }
+    }
+  }
+}
+
+function openCardsModal() {
+  const p = players[currentPlayerIdx];
+  if (p.cards.length === 0) {
+    alert("Você não possui cartas especiais no seu inventário.");
+  } else {
+    let msg = "SUAS CARTAS GUARDADAS:\n";
+    p.cards.forEach((c, idx) => {
+      msg += `${idx + 1}. ${c.desc}\n`;
+    });
+    const choice = prompt(msg + "\nDigite o número da carta que deseja usar (ou Cancele):");
+    if (choice && p.cards[choice - 1]) {
+      const card = p.cards[choice - 1];
+      if (card.special === "habeas") {
+        if (p.inJail) {
+          p.inJail = false; p.jailTurns = 0;
+          p.cards.splice(choice - 1, 1);
+          log(`⚖️ ${p.name} usou a carta Habeas Corpus e saiu da Detenção!`);
+          updateUI();
+        } else {
+          alert("Você só pode usar esta carta se estiver na Detenção!");
         }
+      } else if (card.special === "free_buy_card") {
+        openFreeBuyModal();
+      }
+    }
+  }
+}
+</script>
 
-        function renderCoprodutorSelect() {
-            const select = document.getElementById('coprodutorSelect');
-            if (!select) return;
-
-            select.innerHTML = '';
-            coprodutores.forEach(c => {
-                const option = document.createElement('option');
-                option.value = c.id;
-                option.textContent = c.name;
-                if (c.id === activeCoprodutorId) option.selected = true;
-                select.appendChild(option);
-            });
-
-            const deleteBtn = document.getElementById('deleteCoprodutorBtn');
-            if (deleteBtn) {
-                if (activeCoprodutorId === 'joice') {
-                    deleteBtn.style.display = 'none';
-                } else {
-                    deleteBtn.style.display = 'inline-flex';
-                }
-            }
-        }
-
-        function onCoprodutorChange() {
-            const select = document.getElementById('coprodutorSelect');
-            if (!select) return;
-
-            activeCoprodutorId = select.value;
-            currentIndex = 0;
-
-            if (window.initStorageForCoprodutor) {
-                window.initStorageForCoprodutor(activeCoprodutorId);
-            } else {
-                loadValidationStateFromLocalStorage(activeCoprodutorId);
-                loadProduct(0);
-                updateProgressStats();
-            }
-
-            renderCoprodutorSelect();
-            const currentName = getActiveCoprodutorName();
-            showToast(`Perfil alterado para: ${currentName}`, "user-check", "purple");
-        }
-
-        function getActiveCoprodutorName() {
-            const found = coprodutores.find(c => c.id === activeCoprodutorId);
-            return found ? found.name : 'Joice';
-        }
-
-        function addCoprodutor() {
-            const name = prompt("Digite o nome do novo coprodutor:");
-            if (!name || !name.trim()) return;
-
-            const cleanName = name.trim();
-            const id = cleanName.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "_");
-
-            if (coprodutores.some(c => c.id === id)) {
-                showToast("Já existe um coprodutor com esse nome!", "alert-circle", "rose");
-                return;
-            }
-
-            coprodutores.push({ id, name: cleanName });
-            activeCoprodutorId = id;
-            saveCoprodutoresList();
-            renderCoprodutorSelect();
-
-            validatedHotmart.clear();
-            validatedGreenn.clear();
-            validatedTmb.clear();
-            saveValidationState();
-
-            if (window.initStorageForCoprodutor) {
-                window.initStorageForCoprodutor(activeCoprodutorId);
-            } else {
-                updateProgressStats();
-                loadProduct(0);
-            }
-
-            showToast(`Coprodutor "${cleanName}" adicionado com sucesso!`, "user-plus", "emerald");
-        }
-
-        function deleteCoprodutor() {
-            if (activeCoprodutorId === 'joice') {
-                showToast("O perfil da Joice é o padrão e está protegido contra exclusão.", "shield-alert", "amber");
-                return;
-            }
-
-            const activeName = getActiveCoprodutorName();
-            const confirmMsg = prompt(`ATENÇÃO: Para excluir o coprodutor "${activeName}" e todas as suas validações, digite o nome exato "${activeName}":`);
-
-            if (confirmMsg === activeName) {
-                localStorage.removeItem(`validador_hotmart_${activeCoprodutorId}`);
-                localStorage.removeItem(`validador_greenn_${activeCoprodutorId}`);
-                localStorage.removeItem(`validador_tmb_${activeCoprodutorId}`);
-
-                coprodutores = coprodutores.filter(c => c.id !== activeCoprodutorId);
-                activeCoprodutorId = 'joice';
-                
-                saveCoprodutoresList();
-                renderCoprodutorSelect();
-
-                if (window.initStorageForCoprodutor) {
-                    window.initStorageForCoprodutor('joice');
-                } else {
-                    loadValidationStateFromLocalStorage('joice');
-                    loadProduct(0);
-                    updateProgressStats();
-                }
-
-                showToast(`Coprodutor "${activeName}" excluído com sucesso.`, "trash-2", "rose");
-            } else if (confirmMsg !== null) {
-                showToast("Nome incorreto. A exclusão foi cancelada.", "x-circle", "amber");
-            }
-        }
-
-        function saveValidationState() {
-            const hotmartArr = Array.from(validatedHotmart);
-            const greennArr = Array.from(validatedGreenn);
-            const tmbArr = Array.from(validatedTmb);
-
-            const suffix = activeCoprodutorId === 'joice' ? '' : `_${activeCoprodutorId}`;
-
-            try {
-                localStorage.setItem(`validador_hotmart${suffix}`, JSON.stringify(hotmartArr));
-                localStorage.setItem(`validador_greenn${suffix}`, JSON.stringify(greennArr));
-                localStorage.setItem(`validador_tmb${suffix}`, JSON.stringify(tmbArr));
-            } catch (e) {
-                console.warn('Erro ao salvar no navegador:', e);
-            }
-
-            if (typeof window.saveValidationToFirestore === 'function') {
-                window.saveValidationToFirestore();
-            }
-        }
-
-        function loadValidationStateFromLocalStorage(coprodutorId = activeCoprodutorId) {
-            const suffix = coprodutorId === 'joice' ? '' : `_${coprodutorId}`;
-            validatedHotmart.clear();
-            validatedGreenn.clear();
-            validatedTmb.clear();
-
-            try {
-                const h = localStorage.getItem(`validador_hotmart${suffix}`);
-                if (h) {
-                    const parsed = JSON.parse(h);
-                    if (Array.isArray(parsed)) parsed.forEach(num => validatedHotmart.add(num));
-                }
-                const g = localStorage.getItem(`validador_greenn${suffix}`);
-                if (g) {
-                    const parsed = JSON.parse(g);
-                    if (Array.isArray(parsed)) parsed.forEach(num => validatedGreenn.add(num));
-                }
-                const t = localStorage.getItem(`validador_tmb${suffix}`);
-                if (t) {
-                    const parsed = JSON.parse(t);
-                    if (Array.isArray(parsed)) parsed.forEach(num => validatedTmb.add(num));
-                }
-            } catch (e) {
-                console.warn('Erro ao carregar do navegador:', e);
-            }
-        }
-        window.loadValidationStateFromLocalStorage = loadValidationStateFromLocalStorage;
-
-        function exportToExcel() {
-            if (typeof XLSX === 'undefined') {
-                showToast("Biblioteca Excel carregando... Tente novamente em segundos.", "alert-circle", "rose");
-                return;
-            }
-
-            const coprodutorName = getActiveCoprodutorName();
-            const wb = XLSX.utils.book_new();
-
-            const createSheetData = (products, validatedSet) => {
-                const rows = [["Número", "Validado"]];
-                products.forEach(p => {
-                    rows.push([p.num, validatedSet.has(p.num) ? "Sim" : "Não"]);
-                });
-                return XLSX.utils.aoa_to_sheet(rows);
-            };
-
-            const sheetHotmart = createSheetData(hotmartProducts, validatedHotmart);
-            const sheetGreenn = createSheetData(greennProducts, validatedGreenn);
-            const sheetTmb = createSheetData(tmbProducts, validatedTmb);
-
-            XLSX.utils.book_append_sheet(wb, sheetHotmart, "Hotmart");
-            XLSX.utils.book_append_sheet(wb, sheetGreenn, "Greenn");
-            XLSX.utils.book_append_sheet(wb, sheetTmb, "TMB");
-
-            const dateStr = new Date().toISOString().split('T')[0];
-            const fileName = `backup_validacoes_${activeCoprodutorId}_${dateStr}.xlsx`;
-            XLSX.writeFile(wb, fileName);
-            showToast(`Backup de ${coprodutorName} baixado em Excel!`, "file-spreadsheet", "emerald");
-        }
-
-        function triggerImportExcel() {
-            const input = document.getElementById('excelFileInput');
-            if (input) input.click();
-        }
-
-        function importFromExcel(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                try {
-                    const data = new Uint8Array(e.target.result);
-                    const workbook = XLSX.read(data, { type: 'array' });
-
-                    let importedCount = 0;
-
-                    if (workbook.Sheets["Hotmart"]) {
-                        validatedHotmart.clear();
-                        const rows = XLSX.utils.sheet_to_json(workbook.Sheets["Hotmart"]);
-                        rows.forEach(r => {
-                            const num = Number(r["Número"]);
-                            const val = String(r["Validado"]).trim().toLowerCase();
-                            if (num && (val === "sim" || val === "true" || val === "1")) {
-                                validatedHotmart.add(num);
-                                importedCount++;
-                            }
-                        });
-                    }
-
-                    if (workbook.Sheets["Greenn"]) {
-                        validatedGreenn.clear();
-                        const rows = XLSX.utils.sheet_to_json(workbook.Sheets["Greenn"]);
-                        rows.forEach(r => {
-                            const num = Number(r["Número"]);
-                            const val = String(r["Validado"]).trim().toLowerCase();
-                            if (num && (val === "sim" || val === "true" || val === "1")) {
-                                validatedGreenn.add(num);
-                                importedCount++;
-                            }
-                        });
-                    }
-
-                    if (workbook.Sheets["TMB"]) {
-                        validatedTmb.clear();
-                        const rows = XLSX.utils.sheet_to_json(workbook.Sheets["TMB"]);
-                        rows.forEach(r => {
-                            const num = Number(r["Número"]);
-                            const val = String(r["Validado"]).trim().toLowerCase();
-                            if (num && (val === "sim" || val === "true" || val === "1")) {
-                                validatedTmb.add(num);
-                                importedCount++;
-                            }
-                        });
-                    }
-
-                    saveValidationState();
-                    updateProgressStats();
-                    loadProduct(currentIndex);
-
-                    const currentName = getActiveCoprodutorName();
-                    showToast(`Backup de ${currentName} restaurado! (${importedCount} itens validados)`, "check-circle", "emerald");
-
-                } catch (err) {
-                    console.error("Erro na importação:", err);
-                    showToast("Erro ao ler arquivo Excel. Verifique a estrutura.", "alert-circle", "rose");
-                } finally {
-                    event.target.value = '';
-                }
-            };
-
-            reader.readAsArrayBuffer(file);
-        }
-
-        function getActiveDataset() {
-            let dataset = hotmartProducts;
-            if (currentPlatform === 'greenn') dataset = greennProducts;
-            if (currentPlatform === 'tmb') dataset = tmbProducts;
-
-            if (hideValidated) {
-                const validatedSet = getActiveValidatedSet();
-                return dataset.filter(item => !validatedSet.has(item.num));
-            }
-            return dataset;
-        }
-
-        function getActiveValidatedSet() {
-            if (currentPlatform === 'hotmart') return validatedHotmart;
-            if (currentPlatform === 'greenn') return validatedGreenn;
-            return validatedTmb;
-        }
-
-        function toggleHideValidatedFilter() {
-            const checkbox = document.getElementById('hideValidatedCheckbox');
-            hideValidated = checkbox ? checkbox.checked : false;
-
-            currentIndex = 0;
-            const dataset = getActiveDataset();
-
-            if (dataset.length > 0) {
-                loadProduct(0);
-            } else {
-                showToast("Todos os itens desta plataforma foram validados!", "check-circle", "emerald");
-            }
-
-            if (hideValidated) {
-                showToast("Modo 'Ocultar Validados' Ativado", "filter", "emerald");
-            } else {
-                showToast("Exibindo todos os itens", "layers", "orange");
-            }
-        }
-
-        function handleSelectAllClick() {
-            const btn = document.getElementById('selectAllBtn');
-            const btnText = document.getElementById('selectAllBtnText');
-
-            selectAllClicks++;
-
-            if (selectAllClicks === 1) {
-                if (btnText) btnText.textContent = "Clique +2x";
-                if (btn) {
-                    btn.classList.remove('bg-emerald-500/10', 'text-emerald-400', 'border-emerald-500/30');
-                    btn.classList.add('bg-amber-500/20', 'text-amber-300', 'border-amber-500/50');
-                }
-                selectAllTimer = setTimeout(resetSelectAllBtn, 3000);
-            } else if (selectAllClicks === 2) {
-                if (btnText) btnText.textContent = "Clique +1x!";
-                if (btn) {
-                    btn.classList.remove('bg-amber-500/20', 'text-amber-300', 'border-amber-500/50');
-                    btn.classList.add('bg-emerald-500', 'text-white', 'border-emerald-400', 'animate-bounce');
-                }
-            } else if (selectAllClicks >= 3) {
-                clearTimeout(selectAllTimer);
-                resetSelectAllBtn();
-                executeSelectAll();
-            }
-        }
-
-        function resetSelectAllBtn() {
-            selectAllClicks = 0;
-            const btn = document.getElementById('selectAllBtn');
-            const btnText = document.getElementById('selectAllBtnText');
-            if (btnText) btnText.textContent = "Marcar Todos";
-            if (btn) {
-                btn.className = "px-3 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-semibold flex items-center gap-1.5 transition active:scale-95 min-w-[120px] justify-center";
-            }
-        }
-
-        function executeSelectAll() {
-            const fullDataset = currentPlatform === 'hotmart' ? hotmartProducts : currentPlatform === 'greenn' ? greennProducts : tmbProducts;
-            const validatedSet = getActiveValidatedSet();
-            fullDataset.forEach(item => validatedSet.add(item.num));
-            
-            saveValidationState();
-            updateProgressStats();
-
-            if (hideValidated) {
-                currentIndex = 0;
-                loadProduct(0);
-            } else {
-                const checkbox = document.getElementById('validationCheckbox');
-                if (checkbox) checkbox.checked = true;
-            }
-
-            showToast(`Todos os ${fullDataset.length} produtos de ${currentPlatform.toUpperCase()} marcados!`, "check-circle", "emerald");
-        }
-
-        function handleUnselectAllClick() {
-            const btn = document.getElementById('unselectAllBtn');
-            const btnText = document.getElementById('unselectAllBtnText');
-
-            unselectAllClicks++;
-
-            if (unselectAllClicks === 1) {
-                if (btnText) btnText.textContent = "Clique +2x";
-                if (btn) {
-                    btn.classList.remove('bg-rose-500/10', 'text-rose-400', 'border-rose-500/30');
-                    btn.classList.add('bg-amber-500/20', 'text-amber-300', 'border-amber-500/50');
-                }
-                unselectAllTimer = setTimeout(resetUnselectAllBtn, 3000);
-            } else if (unselectAllClicks === 2) {
-                if (btnText) btnText.textContent = "Clique +1x!";
-                if (btn) {
-                    btn.classList.remove('bg-amber-500/20', 'text-amber-300', 'border-amber-500/50');
-                    btn.classList.add('bg-rose-600', 'text-white', 'border-rose-400', 'animate-bounce');
-                }
-            } else if (unselectAllClicks >= 3) {
-                clearTimeout(unselectAllTimer);
-                resetUnselectAllBtn();
-                executeUnselectAll();
-            }
-        }
-
-        function resetUnselectAllBtn() {
-            unselectAllClicks = 0;
-            const btn = document.getElementById('unselectAllBtn');
-            const btnText = document.getElementById('unselectAllBtnText');
-            if (btnText) btnText.textContent = "Desmarcar Todos";
-            if (btn) {
-                btn.className = "px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-semibold flex items-center gap-1.5 transition active:scale-95 min-w-[130px] justify-center";
-            }
-        }
-
-        function executeUnselectAll() {
-            const validatedSet = getActiveValidatedSet();
-            validatedSet.clear();
-            const checkbox = document.getElementById('validationCheckbox');
-            if (checkbox) checkbox.checked = false;
-            saveValidationState();
-            updateProgressStats();
-            
-            if (hideValidated) {
-                currentIndex = 0;
-                loadProduct(0);
-            }
-
-            showToast(`Todos os produtos de ${currentPlatform.toUpperCase()} desmarcados!`, "rotate-ccw", "rose");
-        }
-
-        function switchPlatform(platform) {
-            if (currentPlatform === platform) return;
-            currentPlatform = platform;
-            currentIndex = 0;
-
-            resetSelectAllBtn();
-            resetUnselectAllBtn();
-
-            const body = document.getElementById('appBody');
-            const tabHotmart = document.getElementById('tabHotmart');
-            const tabGreenn = document.getElementById('tabGreenn');
-            const tabTmb = document.getElementById('tabTmb');
-            const platformBadge = document.getElementById('platformBadge');
-            const logoIconBg = document.getElementById('logoIconBg');
-            const logoSubText = document.getElementById('logoSubText');
-            const numBadge = document.getElementById('numBadge');
-            const copyExtraBtn = document.getElementById('copyExtraBtn');
-            const copyBtn = document.getElementById('copyBtn');
-            const nextBtn = document.getElementById('nextBtn');
-            const topProgressBar = document.getElementById('topProgressBar');
-
-            tabHotmart.className = 'tab-btn px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 border border-transparent text-slate-400 hover:text-slate-200';
-            tabGreenn.className = 'tab-btn px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 border border-transparent text-slate-400 hover:text-slate-200';
-            tabTmb.className = 'tab-btn px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 border border-transparent text-slate-400 hover:text-slate-200';
-
-            body.classList.remove('theme-hotmart', 'theme-greenn', 'theme-tmb');
-
-            if (platform === 'hotmart') {
-                body.classList.add('theme-hotmart');
-                tabHotmart.className = 'tab-btn active px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 border border-transparent text-slate-400 hover:text-slate-200';
-                if (platformBadge) {
-                    platformBadge.textContent = 'Hotmart';
-                    platformBadge.className = 'px-2.5 py-1 rounded-xl text-xs font-bold uppercase tracking-wider bg-orange-500/20 text-orange-400 border border-orange-500/30';
-                }
-                if (logoIconBg) logoIconBg.className = 'w-10 h-10 rounded-xl bg-gradient-to-tr from-orange-500 to-amber-500 flex items-center justify-center shadow-lg transition-all duration-300';
-                if (logoSubText) logoSubText.className = 'text-orange-400 transition-colors duration-300';
-                if (numBadge) numBadge.className = 'px-3 py-1 rounded-xl bg-orange-500/20 border border-orange-500/30 text-orange-300 font-extrabold text-sm tracking-wide transition-all duration-300';
-                if (copyExtraBtn) copyExtraBtn.className = 'ml-1 px-2 py-0.5 rounded-lg bg-orange-500/20 hover:bg-orange-500/30 text-orange-300 border border-orange-500/30 text-[11px] font-semibold flex items-center gap-1 transition active:scale-95';
-                if (copyBtn) copyBtn.className = 'absolute right-3 bottom-3 glow-button bg-orange-600 hover:bg-orange-500 text-white font-semibold text-xs px-4 py-2.5 rounded-xl flex items-center gap-2 transition shadow-lg active:scale-95';
-                if (nextBtn) nextBtn.className = 'px-5 py-3.5 rounded-2xl bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white font-semibold text-sm flex items-center justify-center gap-2 transition shadow-lg active:scale-95 group';
-                if (topProgressBar) topProgressBar.className = 'h-full bg-gradient-to-r from-orange-500 via-amber-500 to-yellow-400 transition-all duration-300 w-0';
-
-            } else if (platform === 'greenn') {
-                body.classList.add('theme-greenn');
-                tabGreenn.className = 'tab-btn active px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 border border-transparent text-slate-400 hover:text-slate-200';
-                if (platformBadge) {
-                    platformBadge.textContent = 'Greenn';
-                    platformBadge.className = 'px-2.5 py-1 rounded-xl text-xs font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
-                }
-                if (logoIconBg) logoIconBg.className = 'w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-500 flex items-center justify-center shadow-lg transition-all duration-300';
-                if (logoSubText) logoSubText.className = 'text-emerald-400 transition-colors duration-300';
-                if (numBadge) numBadge.className = 'px-3 py-1 rounded-xl bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 font-extrabold text-sm tracking-wide transition-all duration-300';
-                if (copyExtraBtn) copyExtraBtn.className = 'ml-1 px-2 py-0.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 text-[11px] font-semibold flex items-center gap-1 transition active:scale-95';
-                if (copyBtn) copyBtn.className = 'absolute right-3 bottom-3 glow-button bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs px-4 py-2.5 rounded-xl flex items-center gap-2 transition shadow-lg active:scale-95';
-                if (nextBtn) nextBtn.className = 'px-5 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-semibold text-sm flex items-center justify-center gap-2 transition shadow-lg active:scale-95 group';
-                if (topProgressBar) topProgressBar.className = 'h-full bg-gradient-to-r from-emerald-500 via-teal-500 to-green-400 transition-all duration-300 w-0';
-
-            } else {
-                body.classList.add('theme-tmb');
-                tabTmb.className = 'tab-btn active px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 border border-transparent text-slate-400 hover:text-slate-200';
-                if (platformBadge) {
-                    platformBadge.textContent = 'TMB';
-                    platformBadge.className = 'px-2.5 py-1 rounded-xl text-xs font-bold uppercase tracking-wider bg-purple-500/20 text-purple-400 border border-purple-500/30';
-                }
-                if (logoIconBg) logoIconBg.className = 'w-10 h-10 rounded-xl bg-gradient-to-tr from-purple-500 to-violet-500 flex items-center justify-center shadow-lg transition-all duration-300';
-                if (logoSubText) logoSubText.className = 'text-purple-400 transition-colors duration-300';
-                if (numBadge) numBadge.className = 'px-3 py-1 rounded-xl bg-purple-500/20 border border-purple-500/30 text-purple-300 font-extrabold text-sm tracking-wide transition-all duration-300';
-                if (copyExtraBtn) copyExtraBtn.className = 'ml-1 px-2 py-0.5 rounded-lg bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/30 text-[11px] font-semibold flex items-center gap-1 transition active:scale-95';
-                if (copyBtn) copyBtn.className = 'absolute right-3 bottom-3 glow-button bg-purple-600 hover:bg-purple-500 text-white font-semibold text-xs px-4 py-2.5 rounded-xl flex items-center gap-2 transition shadow-lg active:scale-95';
-                if (nextBtn) nextBtn.className = 'px-5 py-3.5 rounded-2xl bg-gradient-to-r from-purple-600 to-violet-600 hover:from-purple-500 hover:to-violet-500 text-white font-semibold text-sm flex items-center justify-center gap-2 transition shadow-lg active:scale-95 group';
-                if (topProgressBar) topProgressBar.className = 'h-full bg-gradient-to-r from-purple-500 via-violet-500 to-fuchsia-400 transition-all duration-300 w-0';
-            }
-
-            clearSearch();
-            loadProduct(0);
-            updateProgressStats();
-            showToast(`Plataforma alterada para ${platform.toUpperCase()}`, "layers", platform === 'hotmart' ? 'orange' : platform === 'greenn' ? 'emerald' : 'purple');
-        }
-
-        function loadProduct(index) {
-            const dataset = getActiveDataset();
-            
-            if (dataset.length === 0) {
-                const nameEl = document.getElementById('productNameInput');
-                if (nameEl) nameEl.value = "Nenhum item pendente para validação nesta plataforma.";
-                const numEl = document.getElementById('displayNum');
-                if (numEl) numEl.textContent = "-";
-                const checkbox = document.getElementById('validationCheckbox');
-                if (checkbox) checkbox.checked = false;
-                const newBadge = document.getElementById('newBadge');
-                if (newBadge) newBadge.classList.add('hidden');
-                return;
-            }
-
-            if (index < 0) index = 0;
-            if (index >= dataset.length) index = dataset.length - 1;
-            
-            currentIndex = index;
-            const item = dataset[currentIndex];
-            const validatedSet = getActiveValidatedSet();
-
-            const numEl = document.getElementById('displayNum');
-            const nameEl = document.getElementById('productNameInput');
-            const extraLabel = document.getElementById('extraInfoLabel');
-            const extraValue = document.getElementById('displayExtraValue');
-            const statusEl = document.getElementById('displayStatus');
-            const newBadge = document.getElementById('newBadge');
-
-            if (numEl) numEl.textContent = item.num;
-            if (nameEl) nameEl.value = item.name;
-
-            // Exibe o selo [NOVO] se o item possuir a flag isNew
-            if (newBadge) {
-                if (currentPlatform === 'hotmart' && item.isNew) {
-                    newBadge.classList.remove('hidden');
-                } else {
-                    newBadge.classList.add('hidden');
-                }
-            }
-
-            if (currentPlatform === 'hotmart') {
-                if (extraLabel) extraLabel.textContent = 'ID:';
-                if (extraValue) extraValue.textContent = item.id;
-            } else {
-                if (extraLabel) extraLabel.textContent = item.valor && item.valor.startsWith('ID:') ? '' : 'Valor:';
-                if (extraValue) extraValue.textContent = item.valor;
-            }
-
-            if (statusEl) {
-                const statusText = item.status || "Ativos";
-                const isAtivo = statusText.toLowerCase().includes('ativo');
-                if (isAtivo) {
-                    statusEl.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
-                    statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span>${statusText}`;
-                } else {
-                    statusEl.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20';
-                    statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span>${statusText}`;
-                }
-            }
-
-            const checkbox = document.getElementById('validationCheckbox');
-            if (checkbox) checkbox.checked = validatedSet.has(item.num);
-
-            const nextBadge = document.getElementById('nextItemBadge');
-            if (nextBadge) {
-                if (currentIndex + 1 < dataset.length) {
-                    nextBadge.textContent = `#${dataset[currentIndex + 1].num}`;
-                } else {
-                    nextBadge.textContent = 'Fim';
-                }
-            }
-
-            resetCopyButton();
-        }
-
-        function copyToClipboard() {
-            const inputEl = document.getElementById('productNameInput');
-            const copyBtnText = document.getElementById('copyBtnText');
-            const copyBtn = document.getElementById('copyBtn');
-
-            if (!inputEl) return;
-
-            inputEl.select();
-            
-            try {
-                document.execCommand('copy');
-                if (copyBtnText) copyBtnText.textContent = 'Copiado!';
-                if (copyBtn) {
-                    copyBtn.classList.remove('bg-orange-600', 'bg-emerald-600', 'bg-purple-600');
-                    copyBtn.classList.add('bg-emerald-600');
-                }
-                setTimeout(resetCopyButton, 2000);
-            } catch (err) {
-                if (copyBtnText) copyBtnText.textContent = 'Erro ao copiar';
-            }
-        }
-
-        function resetCopyButton() {
-            const copyBtnText = document.getElementById('copyBtnText');
-            const copyBtn = document.getElementById('copyBtn');
-            if (copyBtnText) copyBtnText.textContent = 'Copiar Nome';
-            if (copyBtn) {
-                const bgClass = currentPlatform === 'hotmart' ? 'bg-orange-600 hover:bg-orange-500' : currentPlatform === 'greenn' ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-purple-600 hover:bg-purple-500';
-                copyBtn.className = `absolute right-3 bottom-3 glow-button ${bgClass} text-white font-semibold text-xs px-4 py-2.5 rounded-xl flex items-center gap-2 transition shadow-lg active:scale-95`;
-            }
-            const copyExtraBtnText = document.getElementById('copyExtraBtnText');
-            if (copyExtraBtnText) copyExtraBtnText.textContent = 'Copiar';
-        }
-
-        function copyExtraToClipboard() {
-            const extraVal = document.getElementById('displayExtraValue')?.textContent || '';
-            const labelText = document.getElementById('extraInfoLabel')?.textContent || 'Código';
-            const copyExtraBtnText = document.getElementById('copyExtraBtnText');
-
-            if (!extraVal) return;
-
-            const tempInput = document.createElement('textarea');
-            tempInput.value = extraVal;
-            document.body.appendChild(tempInput);
-            tempInput.select();
-
-            try {
-                document.execCommand('copy');
-                if (copyExtraBtnText) copyExtraBtnText.textContent = 'Copiado!';
-                showToast(`${labelText} (${extraVal}) copiado com sucesso!`, "check-circle", "emerald");
-                setTimeout(() => {
-                    if (copyExtraBtnText) copyExtraBtnText.textContent = 'Copiar';
-                }, 2000);
-            } catch (err) {
-                showToast('Erro ao copiar código', 'alert-circle', 'rose');
-            } finally {
-                document.body.removeChild(tempInput);
-            }
-        }
-
-        function toggleValidationStatus() {
-            const dataset = getActiveDataset();
-            if (dataset.length === 0) return;
-
-            const currentNum = dataset[currentIndex].num;
-            const validatedSet = getActiveValidatedSet();
-            const checkbox = document.getElementById('validationCheckbox');
-            
-            if (checkbox && checkbox.checked) {
-                validatedSet.add(currentNum);
-            } else {
-                validatedSet.delete(currentNum);
-            }
-
-            saveValidationState();
-            updateProgressStats();
-
-            if (hideValidated) {
-                loadProduct(currentIndex);
-            }
-        }
-
-        function showToast(message, iconName = "info", color = "orange") {
-            const toast = document.getElementById('toastNotification');
-            const toastMsg = document.getElementById('toastMessage');
-            const toastIcon = document.getElementById('toastIcon');
-            const iconContainer = document.getElementById('toastIconContainer');
-
-            if (!toast || !toastMsg) return;
-
-            toastMsg.textContent = message;
-            if (toastIcon) toastIcon.setAttribute('data-lucide', iconName);
-            
-            if (iconContainer) {
-                if (color === "emerald") {
-                    iconContainer.className = "p-1 rounded-lg bg-emerald-500/20 text-emerald-400";
-                } else if (color === "rose") {
-                    iconContainer.className = "p-1 rounded-lg bg-rose-500/20 text-rose-400";
-                } else if (color === "purple") {
-                    iconContainer.className = "p-1 rounded-lg bg-purple-500/20 text-purple-400";
-                } else {
-                    iconContainer.className = "p-1 rounded-lg bg-orange-500/20 text-orange-400";
-                }
-            }
-
-            if (window.lucide) window.lucide.createIcons();
-
-            toast.classList.remove('translate-y-20', 'opacity-0', 'pointer-events-none');
-
-            setTimeout(() => {
-                toast.classList.add('translate-y-20', 'opacity-0', 'pointer-events-none');
-            }, 2500);
-        }
-
-        function updateProgressStats() {
-            const fullDataset = currentPlatform === 'hotmart' ? hotmartProducts : currentPlatform === 'greenn' ? greennProducts : tmbProducts;
-            const validatedSet = getActiveValidatedSet();
-            const total = fullDataset.length;
-            const count = validatedSet.size;
-            const percentage = Math.round((count / total) * 100);
-
-            const countEl = document.getElementById('validatedCount');
-            const totalEl = document.getElementById('totalPlatformCount');
-            const pctEl = document.getElementById('percentageText');
-            const barEl = document.getElementById('topProgressBar');
-
-            if (countEl) countEl.textContent = count;
-            if (totalEl) totalEl.textContent = total;
-            if (pctEl) pctEl.textContent = `${percentage}%`;
-            if (barEl) barEl.style.width = `${percentage}%`;
-        }
-
-        function nextItem() {
-            const dataset = getActiveDataset();
-            if (currentIndex < dataset.length - 1) {
-                loadProduct(currentIndex + 1);
-            }
-        }
-
-        function previousItem() {
-            if (currentIndex > 0) {
-                loadProduct(currentIndex - 1);
-            }
-        }
-
-        function removeAcentos(texto) {
-            if (!texto) return '';
-            return texto
-                .normalize('NFD')
-                .replace(/[\u0300-\u036f]/g, '')
-                .toLowerCase();
-        }
-
-        function onSearchInput() {
-            const searchInput = document.getElementById('searchInput');
-            if (!searchInput) return;
-
-            const query = removeAcentos(searchInput.value.trim());
-            const resultsContainer = document.getElementById('searchResults');
-            const clearBtn = document.getElementById('clearSearchBtn');
-            const dataset = getActiveDataset();
-            const validatedSet = getActiveValidatedSet();
-
-            if (!query) {
-                if (resultsContainer) resultsContainer.classList.add('hidden');
-                if (clearBtn) clearBtn.classList.add('hidden');
-                return;
-            }
-
-            if (clearBtn) clearBtn.classList.remove('hidden');
-
-            const matches = dataset.filter(item => {
-                const itemNumStr = item.num.toString();
-                const matchNum = itemNumStr === query || `${itemNumStr}º` === query || `${itemNumStr}` === query;
-                const matchName = removeAcentos(item.name).includes(query);
-                const extraText = currentPlatform === 'hotmart' ? item.id : item.valor;
-                const matchExtra = removeAcentos(extraText).includes(query);
-
-                return matchNum || matchName || matchExtra;
-            });
-
-            if (resultsContainer) {
-                if (matches.length > 0) {
-                    resultsContainer.innerHTML = '';
-                    matches.forEach(item => {
-                        const div = document.createElement('div');
-                        div.className = 'p-3.5 hover:bg-slate-800/50 cursor-pointer flex justify-between items-center transition group';
-                        
-                        const isValidated = validatedSet.has(item.num);
-                        const checkIcon = isValidated ? `<span class="text-emerald-400 text-xs font-semibold flex items-center gap-1"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Validado</span>` : '';
-                        const extraBadge = currentPlatform === 'hotmart' ? `ID: ${item.id}` : `${item.valor}`;
-                        const newTag = (currentPlatform === 'hotmart' && item.isNew) ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-indigo-500/30 text-indigo-300 border border-indigo-500/40 ml-1.5">[NOVO]</span>` : '';
-
-                        div.innerHTML = `
-                            <div class="flex items-center gap-3">
-                                <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-mono text-xs font-bold border border-slate-700">#${item.num}</span>
-                                <span class="text-sm font-medium text-slate-200 group-hover:text-amber-300 transition">${item.name}</span>
-                                ${newTag}
-                            </div>
-                            <div class="flex items-center gap-2">
-                                ${checkIcon}
-                                <span class="text-xs font-mono text-slate-400 bg-slate-900/50 px-2 py-1 rounded">${extraBadge}</span>
-                            </div>
-                        `;
-                        div.onclick = () => {
-                            const newIndex = dataset.findIndex(i => i.num === item.num);
-                            if (newIndex !== -1) loadProduct(newIndex);
-                            resultsContainer.classList.add('hidden');
-                            searchInput.value = '';
-                            if (clearBtn) clearBtn.classList.add('hidden');
-                        };
-                        resultsContainer.appendChild(div);
-                    });
-                    resultsContainer.classList.remove('hidden');
-                    if (window.lucide) window.lucide.createIcons();
-                } else {
-                    resultsContainer.innerHTML = `<div class="p-4 text-xs text-slate-400 text-center">Nenhum produto encontrado em ${currentPlatform.toUpperCase()}.</div>`;
-                    resultsContainer.classList.remove('hidden');
-                }
-            }
-        }
-
-        function clearSearch() {
-            const searchInput = document.getElementById('searchInput');
-            const resultsContainer = document.getElementById('searchResults');
-            const clearBtn = document.getElementById('clearSearchBtn');
-
-            if (searchInput) searchInput.value = '';
-            if (resultsContainer) resultsContainer.classList.add('hidden');
-            if (clearBtn) clearBtn.classList.add('hidden');
-        }
-
-        document.addEventListener('keydown', (e) => {
-            if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA') return;
-
-            if (e.key === 'ArrowRight') {
-                nextItem();
-            } else if (e.key === 'ArrowLeft') {
-                previousItem();
-            }
-        });
-
-        document.addEventListener('click', (e) => {
-            const searchInput = document.getElementById('searchInput');
-            const searchResults = document.getElementById('searchResults');
-            if (searchInput && searchResults && !searchInput.contains(e.target) && !searchResults.contains(e.target)) {
-                searchResults.classList.add('hidden');
-            }
-        });
-
-        window.onload = function() {
-            if (window.lucide) window.lucide.createIcons();
-            loadCoprodutoresList();
-
-            if (window.initStorageForCoprodutor) {
-                window.initStorageForCoprodutor(activeCoprodutorId);
-            } else {
-                loadValidationStateFromLocalStorage(activeCoprodutorId);
-                loadProduct(0);
-                updateProgressStats();
-            }
-        };
-    </script>
 </body>
 </html>
