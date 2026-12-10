@@ -35,6 +35,8 @@
     .btn-success { background: #2e7d32; }
     .btn-accent { background: #ff9800; color: #fff; }
     .btn-accent:hover { background: #e65100; }
+    .btn-dice-roll { background: #1565c0; color: #fff; font-size: 1rem; padding: 10px 18px; }
+    .btn-dice-roll:hover { background: #0d47a1; }
 
     .players-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px; margin-bottom: 15px; }
     .player-card { border: 2px solid #ddd; border-radius: 6px; padding: 10px; background: #fff; position: relative; }
@@ -51,6 +53,52 @@
     .player-assets { font-size: 0.75rem; color: #444; margin-top: 6px; padding-top: 6px; border-top: 1px dashed #ddd; max-height: 90px; overflow-y: auto; }
 
     .dice-section { text-align: center; margin: 15px 0; }
+    
+    /* Estilo do Sorteador Virtual de Dados */
+    .virtual-dice-box {
+      background: #f0f4f8;
+      border: 1px solid #d0d7de;
+      border-radius: 8px;
+      padding: 12px;
+      margin: 0 auto 14px auto;
+      max-width: 400px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .virtual-dice-display {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+    .die-face {
+      width: 52px;
+      height: 52px;
+      background: #ffffff;
+      border: 2px solid #333;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      font-weight: bold;
+      color: #212121;
+      box-shadow: 0 3px 5px rgba(0,0,0,0.15);
+      transition: transform 0.1s;
+    }
+    .die-face.rolling {
+      animation: shakeDie 0.15s infinite;
+      border-color: #1565c0;
+      color: #1565c0;
+    }
+    @keyframes shakeDie {
+      0% { transform: rotate(-8deg) scale(1.05); }
+      50% { transform: rotate(8deg) scale(0.95); }
+      100% { transform: rotate(-8deg) scale(1.05); }
+    }
+
     .dice-container { display: flex; flex-direction: column; gap: 10px; align-items: center; margin: 10px 0; }
     .dice-row { display: flex; gap: 8px; justify-content: center; width: 100%; max-width: 400px; }
     .dice-btn { flex: 1; padding: 12px; font-size: 1.2rem; font-weight: bold; border: 2px solid #ccc; background: #fff; border-radius: 6px; cursor: pointer; }
@@ -117,9 +165,21 @@
       <h2>Vez de: <span id="current-player-name" style="color: var(--primary);"></span></h2>
       <p>Posição atual: <strong><span id="current-player-pos">Casa 1 - Início</span></strong></p>
       
-      <!-- Seletor de Dados Físicos -->
+      <!-- Seletor / Sorteador de Dados -->
       <div class="dice-section" id="dice-input-area">
-        <p style="font-size: 0.9rem; color: #555;">Selecione os números tirados nos 2 dados físicos:</p>
+        
+        <!-- Sorteador Virtual -->
+        <div class="virtual-dice-box">
+          <button class="btn btn-dice-roll" id="btn-virtual-roll" onclick="rollVirtualDice()" style="width: 100%;">🎲 Rolar 2 Dados Digitais</button>
+          <div class="virtual-dice-display">
+            <div class="die-face" id="die-face-1">?</div>
+            <span style="font-weight: bold; font-size: 1.2rem;">+</span>
+            <div class="die-face" id="die-face-2">?</div>
+            <span style="font-weight: bold; font-size: 1.1rem; color: #333;" id="die-sum-label">= ?</span>
+          </div>
+        </div>
+
+        <p style="font-size: 0.85rem; color: #555;">Ou selecione manualmente os números tirados nos dados físicos:</p>
         <div class="dice-container">
           <div>
             <span style="font-size: 0.85rem; font-weight: bold;">Dado 1:</span>
@@ -269,6 +329,7 @@ let currentPlayerIdx = 0;
 let dice1 = 0, dice2 = 0;
 let doubleCount = 0;
 let turnInProgress = false;
+let isRollingVirtual = false;
 let propertiesState = {};
 
 function addPlayerRow() {
@@ -313,628 +374,3 @@ function startGame() {
 
   BOARD.forEach(b => {
     if (b.propId) {
-      propertiesState[b.propId] = { ownerId: null, level: 0 };
-    }
-  });
-
-  document.getElementById('setup-screen').classList.add('hidden');
-  document.getElementById('game-screen').classList.remove('hidden');
-
-  updateUI();
-  log(`O jogo começou com ${players.length} jogadores! Saldo inicial: $ 2.458`);
-}
-
-function getPlayerProperties(playerId) {
-  return Object.keys(propertiesState).filter(propId => {
-    const state = propertiesState[propId];
-    const b = BOARD.find(x => x.propId == propId);
-    return state.ownerId === playerId && b && b.type === "property";
-  });
-}
-
-function updateUI() {
-  const summary = document.getElementById('players-summary');
-  summary.innerHTML = '';
-  
-  const levelIcons = ["", " 🏠", " 🏨", " 🛍️"];
-
-  players.forEach((p, idx) => {
-    const active = idx === currentPlayerIdx ? 'active' : '';
-    const jailClass = p.inJail ? 'in-jail-card' : '';
-
-    let totalBensValue = 0;
-    let ownedItems = [];
-
-    Object.keys(propertiesState).forEach(propId => {
-      const state = propertiesState[propId];
-      if (state.ownerId === p.id) {
-        const b = BOARD.find(x => x.propId == propId);
-        if (b) {
-          let itemValue = b.price;
-          const details = PROPERTY_DETAILS[propId];
-          if (details && state.level > 0) {
-            itemValue += (state.level * details.buildCost);
-          }
-          totalBensValue += itemValue;
-
-          const icon = b.type === "company" ? " 🏢" : levelIcons[state.level];
-          ownedItems.push(`• ${b.name}${icon}`);
-        }
-      }
-    });
-
-    const fortuna = p.money + totalBensValue;
-
-    let assetsHTML = "";
-    if (ownedItems.length > 0) {
-      assetsHTML += `<div style="font-weight:bold; margin-bottom:2px;">Bens (${ownedItems.length}):</div>` + ownedItems.join('<br>');
-    } else {
-      assetsHTML += `<div style="color:#888;">Nenhum imóvel comprado.</div>`;
-    }
-
-    if (p.cards.length > 0) {
-      assetsHTML += `<div style="font-weight:bold; margin-top:4px; color:#1565c0;">Cartas (${p.cards.length}):</div>` + p.cards.map(c => `• ${c.special === 'habeas' ? 'Habeas Corpus' : 'Compra Livre'}`).join('<br>');
-    }
-
-    summary.innerHTML += `
-      <div class="player-card ${active} ${jailClass}">
-        <div class="player-header">
-          <span class="color-dot" style="background:${p.color}"></span>
-          <span>${p.name} ${p.inJail ? '🔒 (PRESO)' : ''}</span>
-        </div>
-        <div class="financial-details">
-          <div class="financial-row"><span>💵 Dinheiro:</span> <strong>$ ${p.money}</strong></div>
-          <div class="financial-row"><span>🏠 Bens:</span> <strong>$ ${totalBensValue}</strong></div>
-          <div class="financial-row fortuna"><span>🏆 Fortuna:</span> <strong>$ ${fortuna}</strong></div>
-        </div>
-        <div style="font-size:0.75rem; color:#666; margin-top:4px;">Posição: Casa ${p.position}</div>
-        <div class="player-assets">${assetsHTML}</div>
-      </div>
-    `;
-  });
-
-  const cp = players[currentPlayerIdx];
-  document.getElementById('current-player-name').innerText = cp.name;
-  document.getElementById('current-player-name').style.color = cp.color;
-  document.getElementById('current-player-pos').innerText = `Casa ${cp.position} - ${BOARD[cp.position - 1].name}`;
-
-  if (!turnInProgress) {
-    resetDiceSelection();
-  }
-}
-
-function selectDice(diceNum, val) {
-  if (turnInProgress) return;
-
-  if (diceNum === 1) dice1 = val;
-  if (diceNum === 2) dice2 = val;
-
-  document.querySelectorAll(`#dice${diceNum}-row .dice-btn`).forEach((b, i) => {
-    b.classList.toggle('selected', (i + 1) === val);
-  });
-
-  document.getElementById('btn-roll').disabled = !(dice1 > 0 && dice2 > 0);
-}
-
-function setDiceButtonsDisabled(disabled) {
-  document.querySelectorAll('.dice-btn').forEach(b => b.disabled = disabled);
-}
-
-function resetDiceSelection() {
-  dice1 = 0; dice2 = 0;
-  document.querySelectorAll('.dice-btn').forEach(b => {
-    b.classList.remove('selected');
-    b.disabled = false;
-  });
-  document.getElementById('btn-roll').disabled = true;
-  
-  const actionBox = document.getElementById('action-area');
-  actionBox.classList.add('hidden');
-  actionBox.classList.remove('jail-alert');
-}
-
-function processTurn() {
-  if (turnInProgress) return;
-  
-  turnInProgress = true;
-  setDiceButtonsDisabled(true);
-  document.getElementById('btn-roll').disabled = true;
-
-  const p = players[currentPlayerIdx];
-  const sum = dice1 + dice2;
-  const isDouble = (dice1 === dice2);
-
-  log(`${p.name} tirou ${dice1} + ${dice2} = ${sum} nos dados.`);
-
-  if (p.inJail) {
-    if (isDouble) {
-      p.inJail = false; p.jailTurns = 0;
-      log(`🎉 ${p.name} tirou uma dupla e saiu da Detenção!`);
-    } else {
-      p.jailTurns++;
-      if (p.jailTurns >= 3) {
-        p.money -= 50;
-        p.inJail = false; p.jailTurns = 0;
-        log(`👮 ${p.name} cumpriu 3 rodadas na Detenção e pagou $ 50 de fiança.`);
-      } else {
-        log(`🔒 ${p.name} continua na Detenção (Tentativa ${p.jailTurns}/3).`);
-        displayJailAlert(p, `Você continua na Detenção! (Tentativa ${p.jailTurns}/3 de tirar dados iguais)`);
-        return;
-      }
-    }
-  }
-
-  if (isDouble && !p.inJail) {
-    doubleCount++;
-    if (doubleCount === 3) {
-      sendToJail(p, "Tirou 3 duplas seguidas nos dados.");
-      return;
-    }
-  } else {
-    doubleCount = 0;
-  }
-
-  let newPos = p.position + sum;
-  if (newPos > 36) {
-    newPos = newPos - 36;
-    p.money += 200;
-    log(`💰 ${p.name} passou pelo INÍCIO e recebeu seu salário de $ 200!`);
-  }
-  p.position = newPos;
-
-  handleHouseAction(p, sum, isDouble);
-}
-
-function displayJailAlert(p, reason) {
-  const actionBox = document.getElementById('action-area');
-  const actionTitle = document.getElementById('action-title');
-  const actionSummary = document.getElementById('action-summary');
-  const actionDesc = document.getElementById('action-desc');
-  const actionBtns = document.getElementById('action-buttons');
-
-  actionBox.classList.remove('hidden');
-  actionBox.classList.add('jail-alert');
-  
-  actionTitle.innerText = `🚨 DETENÇÃO!`;
-  actionSummary.innerHTML = `<div class="jail-banner">⚠️ ATENÇÃO: ${p.name.toUpperCase()} FOI PARA A DETENÇÃO!</div>`;
-  actionDesc.innerHTML = `<strong>Motivo:</strong> ${reason}<br>Você só poderá sair se tirar uma dupla nos dados em turnos futuros, pagar a fiança ou usar a carta Habeas Corpus.`;
-  actionBtns.innerHTML = `<button class="btn btn-danger" onclick="finishAction(false)">Entendido / Encerrar Turno</button>`;
-  
-  updateUI();
-}
-
-function handleHouseAction(p, diceSum, isDouble) {
-  const house = BOARD[p.position - 1];
-  const actionBox = document.getElementById('action-area');
-  const actionTitle = document.getElementById('action-title');
-  const actionSummary = document.getElementById('action-summary');
-  const actionDesc = document.getElementById('action-desc');
-  const actionBtns = document.getElementById('action-buttons');
-
-  actionBox.classList.remove('hidden');
-  actionBox.classList.remove('jail-alert');
-  actionBtns.innerHTML = '';
-  actionTitle.innerText = `Casa ${house.id}: ${house.name}`;
-
-  let doubleNotice = "";
-  if (isDouble) {
-    doubleNotice = `<div style="background:#e8f5e9; color:#2e7d32; border:1px solid #a5d6a7; padding:6px 10px; border-radius:4px; margin-bottom:8px; font-weight:bold;">` +
-      `🎲 Você tirou números iguais nos dados (${dice1} e ${dice2})! Ao finalizar esta casa, você jogará novamente (${doubleCount}/3).` +
-      `</div>`;
-  }
-
-  // 1. PROPRIEDADES (TERRENOS DE COR)
-  if (house.type === "property") {
-    const state = propertiesState[house.propId];
-    const details = PROPERTY_DETAILS[house.propId];
-
-    if (state.ownerId === null) {
-      const totalPrice = house.price + details.buildCost;
-      const canBuyProp = p.money >= house.price;
-      const canBuyBoth = p.money >= totalPrice;
-
-      actionSummary.innerHTML = doubleNotice + `<strong>📋 Resumo das opções de ${p.name}:</strong><br>` +
-        `• <strong>Pode fazer:</strong> ${canBuyProp ? 'Comprar o terreno por $ ' + house.price : 'Saldo insuficiente'}${canBuyBoth ? ' OU Comprar + Construir por $ ' + totalPrice : ''}, ou passar a vez sem custo.<br>` +
-        `• <strong>Não pode fazer:</strong> Construir sem antes adquirir a propriedade.`;
-
-      actionDesc.innerHTML = `Propriedade sem dono!<br>• Preço do terreno: <strong>$ ${house.price}</strong><br>• Custo da casa: <strong>$ ${details.buildCost}</strong> (Total: $ ${totalPrice})`;
-      
-      let buttonsHTML = `
-        <button class="btn btn-success" onclick="buyPropertyOnly(${p.id}, ${house.propId}, ${house.price}, ${isDouble})">Apenas Comprar Terreno ($ ${house.price})</button>
-        <button class="btn btn-accent" onclick="buyAndBuildProperty(${p.id}, ${house.propId}, ${house.price}, ${details.buildCost}, ${isDouble})">Comprar + Construir Casa ($ ${totalPrice})</button>
-        <button class="btn btn-secondary" onclick="finishAction(${isDouble})">Passar a vez</button>
-      `;
-      actionBtns.innerHTML = buttonsHTML;
-
-    } else if (state.ownerId === p.id) {
-      const levelNames = ["Sem construções", "1 Casa", "Hotel", "Shopping"];
-      const nextLevelNames = ["1 Casa", "Hotel", "Shopping"];
-      
-      let htmlDesc = `Você é o proprietário deste imóvel.<br>• Estágio Atual: <strong>${levelNames[state.level]}</strong>.`;
-      let buttonsHTML = "";
-
-      if (state.level < 3) {
-        const nextStage = nextLevelNames[state.level];
-        const cost = details.buildCost;
-        const canBuild = p.money >= cost;
-
-        actionSummary.innerHTML = doubleNotice + `<strong>📋 Resumo das opções de ${p.name}:</strong><br>` +
-          `• <strong>Pode fazer:</strong> ${canBuild ? 'Evoluir o imóvel para ' + nextStage + ' por $ ' + cost : 'Saldo insuficiente para evoluir no momento'} ou continuar o turno sem custos.<br>` +
-          `• <strong>Não pode fazer:</strong> Pagar aluguel para si mesmo ou pular direto para estágios futuros.`;
-
-        htmlDesc += `<br>• Próximo Estágio: <strong>Construir ${nextStage}</strong> (Custo: <strong>$ ${cost}</strong>).`;
-        buttonsHTML += `<button class="btn btn-accent" onclick="upgradeProperty(${p.id}, ${house.propId}, ${cost}, ${isDouble})">Comprar e Construir ${nextStage} ($ ${cost})</button> `;
-      } else {
-        actionSummary.innerHTML = doubleNotice + `<strong>📋 Resumo das opções de ${p.name}:</strong><br>` +
-          `• <strong>Pode fazer:</strong> Apenas continuar a jogada (imóvel já atingiu o nível máximo).<br>` +
-          `• <strong>Não pode fazer:</strong> Construir novos edifícios neste terreno.`;
-        htmlDesc += `<br>✨ <strong>Propriedade no estágio máximo (Shopping)!</strong>`;
-      }
-
-      buttonsHTML += `<button class="btn btn-secondary" onclick="finishAction(${isDouble})">Continuar</button>`;
-      actionDesc.innerHTML = htmlDesc;
-      actionBtns.innerHTML = buttonsHTML;
-
-    } else {
-      const owner = players.find(x => x.id === state.ownerId);
-      let rent = details.rent;
-      if (state.level === 1) rent = details.c1;
-      if (state.level === 2) rent = details.hotel;
-      if (state.level === 3) rent = details.shop;
-
-      actionSummary.innerHTML = doubleNotice + `<strong>📋 Resumo das obrigações de ${p.name}:</strong><br>` +
-        `• <strong>Pode fazer:</strong> Pagar obrigatoriamente o aluguel de $ ${rent} ao proprietário ${owner.name}.<br>` +
-        `• <strong>Não pode fazer:</strong> Comprar ou construir nesta propriedade pertencente a outro jogador.`;
-
-      actionDesc.innerHTML = `Pertence a <strong>${owner.name}</strong>.<br>Nível da propriedade: <strong>${['Sem nada','1 Casa','Hotel','Shopping'][state.level]}</strong><br>Aluguel devido: <strong>$ ${rent}</strong>.`;
-      actionBtns.innerHTML = `<button class="btn btn-danger" onclick="payRent(${p.id}, ${owner.id}, ${rent}, ${isDouble})">Pagar Aluguel ($ ${rent})</button>`;
-    }
-  }
-  // 2. EMPRESAS (COMPANHIAS)
-  else if (house.type === "company") {
-    const state = propertiesState[house.propId];
-    if (state.ownerId === null) {
-      const canBuy = p.money >= house.price;
-      actionSummary.innerHTML = doubleNotice + `<strong>📋 Resumo das opções de ${p.name}:</strong><br>` +
-        `• <strong>Pode fazer:</strong> ${canBuy ? 'Comprar a empresa por $ ' + house.price : 'Saldo insuficiente para comprar'} ou passar a vez sem custos.<br>` +
-        `• <strong>Não pode fazer:</strong> Construir imóveis (Empresas não aceitam construções).`;
-
-      actionDesc.innerHTML = `Empresa sem dono! Preço de compra: <strong>$ ${house.price}</strong>.`;
-      actionBtns.innerHTML = `
-        <button class="btn btn-success" onclick="buyPropertyOnly(${p.id}, ${house.propId}, ${house.price}, ${isDouble})">Comprar Empresa ($ ${house.price})</button>
-        <button class="btn btn-secondary" onclick="finishAction(${isDouble})">Passar a vez</button>
-      `;
-    } else if (state.ownerId === p.id) {
-      actionSummary.innerHTML = doubleNotice + `<strong>📋 Resumo das opções de ${p.name}:</strong><br>` +
-        `• <strong>Pode fazer:</strong> Continuar o turno sem custo.<br>` +
-        `• <strong>Não pode fazer:</strong> Construir imóveis nesta empresa.`;
-
-      actionDesc.innerHTML = `Você é o dono desta empresa.`;
-      actionBtns.innerHTML = `<button class="btn btn-secondary" onclick="finishAction(${isDouble})">Continuar</button>`;
-    } else {
-      const owner = players.find(x => x.id === state.ownerId);
-      const ownerCompaniesCount = Object.keys(propertiesState).filter(k => {
-        const b = BOARD.find(x => x.propId == k);
-        return b && b.type === 'company' && propertiesState[k].ownerId === owner.id;
-      }).length;
-
-      let multiplier = house.mult;
-      if (ownerCompaniesCount === 6) multiplier *= 2;
-
-      const fee = diceSum * multiplier;
-
-      actionSummary.innerHTML = doubleNotice + `<strong>📋 Resumo das obrigações de ${p.name}:</strong><br>` +
-        `• <strong>Pode fazer:</strong> Pagar a taxa de serviços ($ ${fee}) para ${owner.name}.<br>` +
-        `• <strong>Não pode fazer:</strong> Comprar a empresa de outro jogador nesta casa.`;
-
-      actionDesc.innerHTML = `Pertence a <strong>${owner.name}</strong>. Taxa (${diceSum} nos dados x $ ${multiplier}): <strong>$ ${fee}</strong>.`;
-      actionBtns.innerHTML = `<button class="btn btn-danger" onclick="payRent(${p.id}, ${owner.id}, ${fee}, ${isDouble})">Pagar Taxa ($ ${fee})</button>`;
-    }
-  }
-  // 3. CARTAS DE SORTE OU REVÉS
-  else if (house.type === "card") {
-    const card = DECK_CARDS[Math.floor(Math.random() * DECK_CARDS.length)];
-    actionSummary.innerHTML = doubleNotice + `<strong>📋 Resumo da ação de ${p.name}:</strong><br>` +
-      `• <strong>Pode fazer:</strong> Aplicar o efeito sorte/revés sorteado pela carta.<br>` +
-      `• <strong>Não pode fazer:</strong> Recusar o efeito da carta sorteada.`;
-
-    actionDesc.innerHTML = `<strong>Carta Tirada:</strong> ${card.desc}`;
-    actionBtns.innerHTML = `<button class="btn btn-success" onclick="applyCardEffect(${card.id}, ${diceSum}, ${isDouble})">Aplicar Efeito</button>`;
-  }
-  // 4. CAMBURÃO / DETENÇÃO
-  else if (house.type === "go_jail") {
-    sendToJail(p, "Caiu na casa Camburão / Vá para a Detenção.");
-  }
-  // 5. CONSTRUTORA
-  else if (house.type === "builder") {
-    const userProperties = getPlayerProperties(p.id);
-
-    if (userProperties.length === 0) {
-      actionSummary.innerHTML = doubleNotice + `<strong>📋 Resumo das opções de ${p.name}:</strong><br>` +
-        `• <strong>Pode fazer:</strong> Apenas continuar a jogada.<br>` +
-        `• <strong>Não pode fazer:</strong> <span style="color:#c62828; font-weight:bold;">Construir imóveis (você não possui nenhuma propriedade de cor).</span>`;
-
-      actionDesc.innerHTML = `🏗️ <strong>Construtora:</strong> Você caiu na Construtora, mas <strong>ainda não possui nenhuma propriedade</strong> para evoluir construções!`;
-      actionBtns.innerHTML = `<button class="btn btn-secondary" onclick="finishAction(${isDouble})">Continuar</button>`;
-    } else {
-      actionSummary.innerHTML = doubleNotice + `<strong>📋 Resumo das opções de ${p.name}:</strong><br>` +
-        `• <strong>Pode fazer:</strong> Selecionar uma das suas propriedades de cor para construir 1 Casa, Hotel ou Shopping (pago) ou pular a ação.<br>` +
-        `• <strong>Não pode fazer:</strong> Construir em empresas ou em propriedades de adversários.`;
-
-      actionDesc.innerHTML = `🏗️ <strong>Construtora:</strong> Você ganhou o direito de construir um imóvel em uma das suas propriedades!`;
-      actionBtns.innerHTML = `
-        <button class="btn btn-success" onclick="openBuildModal()">Construir Agora</button>
-        <button class="btn btn-secondary" onclick="finishAction(${isDouble})">Pular</button>
-      `;
-    }
-  }
-  // 6. COMPRA LIVRE
-  else if (house.type === "free_buy") {
-    actionSummary.innerHTML = doubleNotice + `<strong>📋 Resumo das opções de ${p.name}:</strong><br>` +
-      `• <strong>Pode fazer:</strong> Comprar uma propriedade de cor de outro jogador que ainda não tenha construções.<br>` +
-      `• <strong>Não pode fazer:</strong> Comprar imóveis que já possuam Casas, Hotéis ou Shoppings.`;
-
-    actionDesc.innerHTML = `🛒 <strong>Compra Livre:</strong> Escolha uma propriedade sem construções de outro jogador para comprar!`;
-    actionBtns.innerHTML = `
-      <button class="btn btn-success" onclick="openFreeBuyModal()">Escolher Propriedade</button>
-      <button class="btn btn-secondary" onclick="finishAction(${isDouble})">Não Comprar</button>
-    `;
-  }
-  // CASAS NEUTRAS
-  else {
-    actionSummary.innerHTML = doubleNotice + `<strong>📋 Resumo das opções de ${p.name}:</strong><br>` +
-      `• <strong>Pode fazer:</strong> Descansar e continuar a jogada.<br>` +
-      `• <strong>Não pode fazer:</strong> Realizar transações obrigatórias nesta casa.`;
-
-    actionDesc.innerHTML = `Aproveite o descanso nesta casa!`;
-    actionBtns.innerHTML = `<button class="btn btn-secondary" onclick="finishAction(${isDouble})">Continuar</button>`;
-  }
-}
-
-function buyPropertyOnly(playerId, propId, price, isDouble) {
-  const p = players.find(x => x.id === playerId);
-  if (p.money >= price) {
-    p.money -= price;
-    propertiesState[propId].ownerId = p.id;
-    log(`🛒 ${p.name} comprou ${BOARD.find(b => b.propId === propId).name} por $ ${price}.`);
-  } else {
-    alert("Saldo insuficiente para comprar!");
-  }
-  finishAction(isDouble);
-}
-
-function buyAndBuildProperty(playerId, propId, propPrice, buildCost, isDouble) {
-  const p = players.find(x => x.id === playerId);
-  const totalPrice = propPrice + buildCost;
-
-  if (p.money >= totalPrice) {
-    p.money -= totalPrice;
-    propertiesState[propId].ownerId = p.id;
-    propertiesState[propId].level = 1;
-    log(`🏗️ ${p.name} comprou ${BOARD.find(b => b.propId === propId).name} ($ ${propPrice}) e construiu 1 Casa ($ ${buildCost})! Total: $ ${totalPrice}.`);
-  } else {
-    alert("Saldo insuficiente para comprar e construir!");
-  }
-  finishAction(isDouble);
-}
-
-function upgradeProperty(playerId, propId, cost, isDouble) {
-  const p = players.find(x => x.id === playerId);
-  if (p.money >= cost) {
-    p.money -= cost;
-    propertiesState[propId].level++;
-    const nextLevelNames = ["1 Casa", "Hotel", "Shopping"];
-    log(`🏗️ ${p.name} evoluiu ${BOARD.find(b => b.propId === propId).name} para ${nextLevelNames[propertiesState[propId].level - 1]} por $ ${cost}.`);
-  } else {
-    alert("Saldo insuficiente para evoluir a construção!");
-  }
-  finishAction(isDouble);
-}
-
-function payRent(fromId, toId, amount, isDouble) {
-  const from = players.find(x => x.id === fromId);
-  const to = players.find(x => x.id === toId);
-
-  from.money -= amount;
-  to.money += amount;
-  log(`💸 ${from.name} pagou $ ${amount} de aluguel para ${to.name}.`);
-
-  finishAction(isDouble);
-}
-
-function applyCardEffect(cardId, diceSum, isDouble) {
-  const p = players[currentPlayerIdx];
-  const card = DECK_CARDS.find(c => c.id === cardId);
-
-  if (card.val) {
-    p.money += card.val;
-    log(`🃏 ${p.name} tirou Sorte/Revés: ${card.desc}`);
-    finishAction(isDouble);
-  } else if (card.action === "wedding") {
-    players.forEach(other => {
-      if (other.id !== p.id) {
-        other.money -= 50;
-        p.money += 50;
-      }
-    });
-    log(`💒 ${p.name} casou-se e recebeu $ 50 de cada jogador!`);
-    finishAction(isDouble);
-  } else if (card.special === "habeas" || card.special === "free_buy_card") {
-    p.cards.push(card);
-    log(`🃏 ${p.name} guardou a carta: "${card.desc}"`);
-    finishAction(isDouble);
-  } else if (card.special === "jail") {
-    sendToJail(p, "Carta Sorte ou Revés (Camburão).");
-  } else if (card.special === "go_start") {
-    p.position = 1;
-    p.money += 200;
-    log(`🚀 ${p.name} foi levado direto para o Início e ganhou $ 200!`);
-    finishAction(isDouble);
-  } else if (card.special === "even_odd") {
-    if (diceSum % 2 === 0) {
-      p.money += 100;
-      log(`🎲 Soma dos dados (${diceSum}) é PAR: ${p.name} ganhou $ 100!`);
-    } else {
-      p.money -= 100;
-      log(`🎲 Soma dos dados (${diceSum}) é ÍMPAR: ${p.name} pagou $ 100!`);
-    }
-    finishAction(isDouble);
-  } else if (card.special === "roll_again") {
-    log(`🎲 Carta Especial: ${p.name} ganhou o direito de JOGAR OS DADOS NOVAMENTE!`);
-    turnInProgress = false;
-    updateUI();
-  }
-}
-
-function sendToJail(player, reason) {
-  player.position = 10;
-  player.inJail = true;
-  player.jailTurns = 0;
-  doubleCount = 0;
-  log(`🚨 ${player.name} foi enviado para a Detenção! Motivo: ${reason}`);
-  displayJailAlert(player, reason);
-}
-
-function finishAction(isDouble = false) {
-  turnInProgress = false;
-  updateUI();
-  
-  if (isDouble && doubleCount > 0 && !players[currentPlayerIdx].inJail) {
-    log(`🎲 ${players[currentPlayerIdx].name} tirou uma dupla e joga novamente!`);
-  } else {
-    nextTurn();
-  }
-}
-
-function nextTurn() {
-  doubleCount = 0;
-  currentPlayerIdx = (currentPlayerIdx + 1) % players.length;
-  updateUI();
-}
-
-function log(msg) {
-  const logs = document.getElementById('game-logs');
-  const div = document.createElement('div');
-  div.className = 'log-item';
-  div.innerText = `[${new Date().toLocaleTimeString()}] ${msg}`;
-  logs.prepend(div);
-}
-
-function openFreeBuyModal() {
-  const p = players[currentPlayerIdx];
-  let availableProps = [];
-
-  Object.keys(propertiesState).forEach(propId => {
-    const state = propertiesState[propId];
-    if (state.ownerId !== null && state.ownerId !== p.id && state.level === 0) {
-      const b = BOARD.find(x => x.propId == propId);
-      const owner = players.find(x => x.id === state.ownerId);
-      if (b && owner) {
-        availableProps.push({ propId, name: b.name, price: b.price, owner });
-      }
-    }
-  });
-
-  if (availableProps.length === 0) {
-    alert("Não há propriedades elegíveis para Compra Livre! (Propriedades de adversários sem construções).");
-  } else {
-    let msg = "PROPRIEDADES DISPONÍVEIS PARA COMPRA LIVRE:\n";
-    availableProps.forEach((ap, idx) => {
-      msg += `${idx + 1}. ${ap.name} (Dono atual: ${ap.owner.name} | Valor: $ ${ap.price})\n`;
-    });
-    
-    const choice = prompt(msg + "\nDigite o número correspondente à propriedade que deseja comprar:");
-    if (choice && availableProps[choice - 1]) {
-      const selectedProp = availableProps[choice - 1];
-      if (p.money >= selectedProp.price) {
-        p.money -= selectedProp.price;
-        selectedProp.owner.money += selectedProp.price;
-        propertiesState[selectedProp.propId].ownerId = p.id;
-        
-        const cardIdx = p.cards.findIndex(c => c.special === "free_buy_card");
-        if (cardIdx !== -1) {
-          p.cards.splice(cardIdx, 1);
-        }
-
-        log(`🛒 COMPRA LIVRE: ${p.name} comprou ${selectedProp.name} do jogador ${selectedProp.owner.name} por $ ${selectedProp.price}!`);
-        updateUI();
-      } else {
-        alert("Saldo insuficiente para realizar a Compra Livre!");
-      }
-    }
-  }
-}
-
-function openBuildModal() {
-  const p = players[currentPlayerIdx];
-  let availableProps = [];
-
-  Object.keys(propertiesState).forEach(propId => {
-    const state = propertiesState[propId];
-    if (state.ownerId === p.id && state.level < 3) {
-      const b = BOARD.find(x => x.propId == propId);
-      if (b && b.type === "property") {
-        availableProps.push({ propId, name: b.name, level: state.level });
-      }
-    }
-  });
-
-  if (availableProps.length === 0) {
-    alert("Você não possui propriedades disponíveis para evoluir a construção (ou todas já são Shopping)!");
-  } else {
-    let msg = "Escolha a propriedade para evoluir a construção:\n";
-    availableProps.forEach((ap, idx) => {
-      const details = PROPERTY_DETAILS[ap.propId];
-      const levelNames = ["Sem casa", "1 Casa", "Hotel"];
-      const nextLevelNames = ["1 Casa", "Hotel", "Shopping"];
-      msg += `${idx + 1}. ${ap.name} (Atual: ${levelNames[ap.level]} -> Próximo: ${nextLevelNames[ap.level]} | Custo: $ ${details.buildCost})\n`;
-    });
-    
-    const choice = prompt(msg + "\nDigite o número correspondente:");
-    if (choice && availableProps[choice - 1]) {
-      const selectedProp = availableProps[choice - 1];
-      const details = PROPERTY_DETAILS[selectedProp.propId];
-      if (p.money >= details.buildCost) {
-        p.money -= details.buildCost;
-        propertiesState[selectedProp.propId].level++;
-        const nextLevelNames = ["1 Casa", "Hotel", "Shopping"];
-        log(`🏗️ ${p.name} construiu ${nextLevelNames[propertiesState[selectedProp.propId].level - 1]} em ${selectedProp.name} por $ ${details.buildCost}.`);
-        updateUI();
-      } else {
-        alert("Saldo insuficiente!");
-      }
-    }
-  }
-}
-
-function openCardsModal() {
-  const p = players[currentPlayerIdx];
-  if (p.cards.length === 0) {
-    alert("Você não possui cartas especiais no seu inventário.");
-  } else {
-    let msg = "SUAS CARTAS GUARDADAS:\n";
-    p.cards.forEach((c, idx) => {
-      msg += `${idx + 1}. ${c.desc}\n`;
-    });
-    const choice = prompt(msg + "\nDigite o número da carta que deseja usar (ou Cancele):");
-    if (choice && p.cards[choice - 1]) {
-      const card = p.cards[choice - 1];
-      if (card.special === "habeas") {
-        if (p.inJail) {
-          p.inJail = false; p.jailTurns = 0;
-          p.cards.splice(choice - 1, 1);
-          log(`⚖️ ${p.name} usou a carta Habeas Corpus e saiu da Detenção!`);
-          updateUI();
-        } else {
-          alert("Você só pode usar esta carta se estiver na Detenção!");
-        }
-      } else if (card.special === "free_buy_card") {
-        openFreeBuyModal();
-      }
-    }
-  }
-}
-</script>
-
-</body>
-</html>
